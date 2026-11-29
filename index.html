@@ -1,0 +1,1442 @@
+
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JournalWE — Classements France</title>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg:#10151d;
+      --panel:#1a2330;
+      --line:#2d3a4b;
+      --text:#edf2f7;
+      --muted:#aab7c7;
+      --accent:#79b8ff;
+    }
+
+    * {
+      box-sizing:border-box;
+    }
+
+    body {
+      margin:0;
+      padding:28px 16px;
+      background:var(--bg);
+      color:var(--text);
+      font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;
+    }
+
+    main {
+      max-width:1000px;
+      margin:auto;
+    }
+
+    h1 {
+      margin:0 0 6px;
+      font-size:clamp(25px,4vw,36px);
+    }
+
+    h2 {
+      margin-top:0;
+    }
+
+    .sub {
+      color:var(--muted);
+      margin:0 0 24px;
+    }
+
+    .panel {
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:20px;
+      margin:18px 0;
+    }
+
+    button {
+      background:var(--accent);
+      color:#071321;
+      border:0;
+      border-radius:9px;
+      padding:11px 18px;
+      font-weight:700;
+      font-size:15px;
+      cursor:pointer;
+    }
+
+    button:disabled {
+      opacity:.55;
+      cursor:wait;
+    }
+
+    #status,
+    #muStatus,
+    #donationStatus {
+      margin:14px 0 0;
+      color:var(--muted);
+      white-space:pre-wrap;
+    }
+
+    .stats {
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      margin-top:14px;
+    }
+
+    .stat {
+      background:#111a25;
+      border:1px solid var(--line);
+      border-radius:9px;
+      padding:9px 12px;
+    }
+
+    .stat strong {
+      display:block;
+      font-size:20px;
+    }
+
+    .stat span {
+      color:var(--muted);
+      font-size:12px;
+    }
+
+    .table-wrap {
+      overflow-x:auto;
+    }
+
+    table {
+      width:100%;
+      border-collapse:collapse;
+      min-width:400px;
+    }
+
+    th,td {
+      padding:11px 12px;
+      text-align:left;
+      border-bottom:1px solid var(--line);
+    }
+
+    th {
+      color:var(--muted);
+      font-size:13px;
+      font-weight:600;
+    }
+
+    td.num,
+    th.num {
+      text-align:right;
+      font-variant-numeric:tabular-nums;
+    }
+
+    code {
+      overflow-wrap:anywhere;
+      color:#c8dcf4;
+    }
+
+    .note {
+      color:var(--muted);
+      font-size:13px;
+    }
+
+    .error {
+      color:#ff9c9c !important;
+    }
+
+    .results {
+      display:none;
+    }
+
+    .copy-button {
+      margin-top:14px;
+    }
+  </style>
+</head>
+
+<body>
+<main>
+
+  <h1>JournalWE</h1>
+  <p class="sub">Classements hebdomadaires français — WarEra</p>
+
+  <section class="panel">
+    <h2>La France au combat</h2>
+    <label for="nationalDate">Semaine du lundi (UTC) : </label><input id="nationalDate" type="date">
+    <p><button id="nationalRun">Générer le bandeau</button> <button id="nationalDownload" disabled>Télécharger le PNG</button></p>
+    <p><label>Mot de passe de publication : <input id="publishToken" type="password" autocomplete="off"></label> <button id="rankingPreview">Aperçu des classements</button> <button id="articleRun">Générer l’article hebdomadaire</button></p><p id="articleStatus" role="status" class="note"></p><textarea id="articleText" readonly hidden style="width:100%;min-height:240px"></textarea><p><button id="articleCopy" disabled>Copier l’article complet</button></p>
+    <p id="nationalStatus" class="note" role="status">En attente.</p>
+    <canvas id="nationalCanvas" width="1440" height="436" style="width:100%;height:auto;border-radius:8px" hidden></canvas>
+    <canvas id="unitsCanvas" width="1440" height="600" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
+    <canvas id="playersCanvas" width="1440" height="1200" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
+  </section>
+
+  <!-- TOP 15 JOUEURS -->
+
+  <section class="panel">
+    <h2>Top 15 — Joueurs français</h2>
+
+    <p>
+      Récupère les pages du classement mondial jusqu'à trouver
+      les 15 meilleurs joueurs français.
+    </p>
+
+    <button id="run">Récupérer le top 15 français</button>
+
+    <div id="status" role="status" aria-live="polite">
+      En attente.
+    </div>
+
+    <div class="stats" id="stats" hidden>
+      <div class="stat">
+        <strong id="found">0</strong>
+        <span>joueurs français trouvés</span>
+      </div>
+
+      <div class="stat">
+        <strong id="pages">0</strong>
+        <span>pages parcourues</span>
+      </div>
+
+      <div class="stat">
+        <strong id="total">—</strong>
+        <span>joueurs dans le classement mondial</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel results" id="results">
+    <h2>Top 15 — France</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rang France</th>
+            <th>Joueur</th>
+            <th class="num">Dégâts</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <p class="note">
+      Les identifiants sont préfixés par @ pour être reconnus
+      par l'éditeur WarEra.
+    </p>
+
+    <button class="copy-button" id="copy" type="button">
+      Copier pour l'article WarEra
+    </button>
+  </section>
+
+  <!-- TOP 5 UM -->
+
+  <section class="panel">
+    <h2>Top 5 — UM françaises</h2>
+
+    <p>
+      Recherche les unités militaires dans le classement mondial
+      des dégâts hebdomadaires et vérifie leur pays.
+    </p>
+
+    <button id="runMu">
+      Récupérer le top 5 des UM françaises
+    </button>
+
+    <div id="muStatus" role="status" aria-live="polite">
+      En attente.
+    </div>
+
+    <div class="stats" id="muStats" hidden>
+      <div class="stat">
+        <strong id="muFound">0</strong>
+        <span>UM françaises trouvées</span>
+      </div>
+
+      <div class="stat">
+        <strong id="muPages">0</strong>
+        <span>pages parcourues</span>
+      </div>
+
+      <div class="stat">
+        <strong id="muTotal">—</strong>
+        <span>UM dans le classement mondial</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel results" id="muResults">
+    <h2>Top 5 — UM France</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rang France</th>
+            <th>Unité militaire</th>
+            <th class="num">Dégâts</th>
+          </tr>
+        </thead>
+        <tbody id="muRows"></tbody>
+      </table>
+    </div>
+
+    <button class="copy-button" id="muCopy" type="button">
+      Copier pour l'article WarEra
+    </button>
+  </section>
+
+  <!-- TOP 10 DONATEURS -->
+
+  <section class="panel">
+    <h2>Top 10 — Donateurs français</h2>
+
+    <p>
+      Récupère les transactions, conserve les dons effectués
+      en France pendant la semaine UTC et additionne les montants
+      par joueur.
+    </p>
+
+    <p class="note" id="donationPeriod">
+      Période : calcul en cours…
+    </p>
+
+    <button id="runDonations">
+      Récupérer le top 10 des donateurs
+    </button>
+
+    <div id="donationStatus" role="status" aria-live="polite">
+      En attente.
+    </div>
+
+    <div class="stats" id="donationStats" hidden>
+      <div class="stat">
+        <strong id="donationPages">0</strong>
+        <span>pages parcourues</span>
+      </div>
+
+      <div class="stat">
+        <strong id="donationCount">0</strong>
+        <span>dons français</span>
+      </div>
+
+      <div class="stat">
+        <strong id="donationDonors">0</strong>
+        <span>donateurs</span>
+      </div>
+
+      <div class="stat">
+        <strong id="donationTotal">0</strong>
+        <span>montant total des dons</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel results" id="donationResults">
+    <h2>Top 10 — Donateurs français</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rang</th>
+            <th>Donateur</th>
+            <th class="num">Dons cumulés</th>
+          </tr>
+        </thead>
+        <tbody id="donationRows"></tbody>
+      </table>
+    </div>
+
+    <p class="note">
+      Les identifiants sont préfixés par @ pour être reconnus
+      par l'éditeur WarEra.
+    </p>
+
+    <button class="copy-button" id="donationCopy" type="button">
+      Copier pour l'article WarEra
+    </button>
+  </section>
+
+  <p class="note">
+    Source : WarEra API · Pays France :
+    <code>6813b6d446e731854c7ac79a</code>
+  </p>
+
+</main>
+
+<script>
+(() => {
+
+  const API_URL =
+    'https://journalwe-proxy.deathtroy.workers.dev/';
+
+  const FRANCE_ID =
+    '6813b6d446e731854c7ac79a';
+
+  const PAGE_SIZE = 50;
+
+  const PLAYER_TARGET = 15;
+  const MU_TARGET = 5;
+  const MU_BATCH_SIZE = 10;
+
+  const MAX_DONATION_PAGES = 1000;
+
+  const $ = (id) => document.getElementById(id);
+
+  let latestRows = [];
+  let latestMuRows = [];
+  let latestDonationRows = [];
+
+  function formatNumber(value) {
+    return Number(value).toLocaleString('fr-FR');
+  }
+
+  function formatMillions(value) {
+    return (
+      (Number(value) / 1000000).toLocaleString('fr-FR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }) + 'M'
+    );
+  }
+
+  function setStatus(elementId, message, isError = false) {
+    $(elementId).textContent = message;
+    $(elementId).classList.toggle('error', isError);
+  }
+
+  function extractApiData(json) {
+    return (
+      json?.result?.data ??
+      json?.data ??
+      json
+    );
+  }
+
+  async function postToWorker(payload) {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    });
+
+    const responseBody = await response.text();
+
+    if (!response.ok) {
+      throw new Error(
+        `L'API a répondu avec le statut HTTP ${response.status} : ` +
+        responseBody.slice(0, 300)
+      );
+    }
+
+    try {
+      return JSON.parse(responseBody);
+    } catch {
+      throw new Error(
+        'La réponse du Worker n’est pas du JSON : ' +
+        responseBody.slice(0, 300)
+      );
+    }
+  }
+
+  // ==========================
+  // PÉRIODE HEBDOMADAIRE UTC
+  // ==========================
+
+  function getCurrentWeekRange() {
+    const now = new Date();
+
+    const start = new Date(Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate()
+    ));
+
+    const daysSinceMonday =
+      (start.getUTCDay() + 6) % 7;
+
+    start.setUTCDate(
+      start.getUTCDate() - daysSinceMonday
+    );
+
+    const end = new Date(start);
+
+    end.setUTCDate(end.getUTCDate() + 7);
+
+    return {
+      start,
+      end,
+      startISO: start.toISOString(),
+      endISO: end.toISOString()
+    };
+  }
+
+  function formatDateUTC(date) {
+    return date.toLocaleDateString('fr-FR', {
+      timeZone: 'UTC',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    });
+  }
+
+  const canvas = $('nationalCanvas');
+  const ctx = canvas.getContext('2d');
+  const weekInput = $('nationalDate');
+  weekInput.value = getCurrentWeekRange().startISO.slice(0,10);
+  const baseline = {metrics:{weeklyCountryDamages:{value:1620000000,rank:8},countryActivePopulation:{value:221,rank:18},weeklyCountryDamagesPerCitizen:{value:7320000,rank:60}},territory:{coreControlled:11,conquered:1},approximateMetrics:true,assumedCoreControlled:true};
+  function compact(n, digits=2) {
+    const a=Math.abs(n); const [d,s]=a>=1e9?[1e9,' Md']:a>=1e6?[1e6,' M']:a>=1e3?[1e3,' k']:[1,''];
+    return (a/d).toLocaleString('fr-FR',{maximumFractionDigits:digits})+s;
+  }
+  function drawNational(data, prior, date) {
+    ctx.setTransform(2,0,0,2,0,0);
+    function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+    function text(t,x,y,size,color='#ffffff',bold=false){ctx.fillStyle=color;ctx.font=`${bold?'bold ':''}${size}px Arial, sans-serif`;ctx.textAlign='center';ctx.fillText(t,x,y);}
+    function delta(n,x,y,size,rank=false,millions=false){text(n==null?'—':n===0?'=':(n>0?'+':'−')+(millions?(Math.abs(n)/1e6).toLocaleString('fr-FR',{maximumFractionDigits:2})+' M':compact(n,1))+(rank?' places':''),x,y,size,n==null||n===0?'#a2afc3':n>0?'#6cdb9b':'#ff8088');}
+    rect(0,0,720,218,'#101c2e');rect(0,0,240,4,'#2458bc');rect(240,0,240,4,'#fff');rect(480,0,240,4,'#e3444d');
+    text('LA FRANCE AU COMBAT',360,33,21,'#fff',true);
+    const end=new Date(+date+6*86400000), thursday=new Date(+date+3*86400000);
+    const week=Math.ceil(((thursday-Date.UTC(thursday.getUTCFullYear(),0,1))/86400000+1)/7);
+    const fmt=(d,year)=>d.toLocaleDateString('fr-FR',{timeZone:'UTC',day:'numeric',month:'long',...(year?{year:'numeric'}:{})});
+    const startLabel=date.getUTCMonth()===end.getUTCMonth()?String(date.getUTCDate()):fmt(date,date.getUTCFullYear()!==end.getUTCFullYear());
+    text(`SEMAINE ${week} — DU ${startLabel} AU ${fmt(end,true)}`.toUpperCase(),360,52,11,'#a2afc3');
+    [180,360,540].forEach(x=>rect(x,70,1,120,'#35435a'));
+    [['DÉGÂTS TOTAUX','weeklyCountryDamages'],['POPULATION ACTIVE','countryActivePopulation'],['DÉGÂTS / CITOYEN','weeklyCountryDamagesPerCitizen']].forEach(([label,key],i)=>{
+      const x=90+i*180,m=data.metrics[key],p=prior?.metrics?.[key];
+      text(label,x,83,11.5,'#bcc9db',true);text(compact(m.value),x,119,28,'#fff',true);delta(p?m.value-p.value:null,x,140,14,false,key==='weeklyCountryDamagesPerCitizen');text(`${m.rank}${m.rank===1?'er':'ᵉ'} mondial`,x,169,17,'#fff',true);delta(p?p.rank-m.rank:null,x,189,12,true);
+    });
+    text('TERRITOIRE',619,83,11.5,'#bcc9db',true);
+    ctx.save();ctx.beginPath();[[668,69],[676,74],[676,83],[668,88],[660,83],[660,74]].forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();rect(660,69,16/3,19,'#2458bc');rect(660+16/3,69,16/3,19,'#fff');rect(660+32/3,69,16/3,19,'#e3444d');ctx.restore();
+    const t=data.territory,p=prior?.territory;text(`${t.coreControlled} / ${t.coreTotal}`,630,119,28,'#fff',true);delta(p?t.coreControlled-p.coreControlled:null,630,140,14);text(`CONQUÊTE : ${t.conquered}`,630,169,11.5,'#bcc9db',true);delta(p?t.conquered-p.conquered:null,630,189,12);
+    text('Évolutions par rapport à la semaine précédente',360,210,9,'#a2afc3');
+  }
+  $('nationalRun').addEventListener('click',async()=>{
+    $('nationalRun').disabled=true; $('nationalDownload').disabled=true; canvas.hidden=true;
+    try {
+      const week=weekInput.value,date=new Date(week+'T00:00:00Z');
+      if(!Number.isFinite(+date)||date.getUTCDay()!==1)throw Error('Choisis un lundi UTC.');
+      const archive=await postToWorker({action:'nationalWeek',weekStart:week});
+      const currentWeek=getCurrentWeekRange().startISO.slice(0,10);
+      const data=archive.current||(week===currentWeek?await postToWorker({action:'nationalPreview'}):null);
+      if(!data)throw Error('Aucune archive pour cette semaine.');
+      const prior=archive.previous||(week==='2026-11-23'?baseline:null);
+      drawNational(data,prior,date);canvas.hidden=false;$('nationalDownload').disabled=false;
+      setStatus('nationalStatus',(archive.current?'Archive du dimanche 23 h 58 UTC.':'Aperçu provisoire en direct.')+(prior?'':' Archive précédente absente : évolutions non disponibles.')+(prior?.approximateMetrics?' Écarts de dégâts approximatifs ; 11 régions d’origine supposées en semaine 47.':''));
+    }catch(e){setStatus('nationalStatus',e.message,true);}finally{$('nationalRun').disabled=false;}
+  });
+  $('nationalDownload').addEventListener('click',()=>{canvas.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='journalwe-'+weekInput.value+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');});
+
+  const divisions=['Bronze III','Bronze II','Bronze I','Silver III','Silver II','Silver I','Gold III','Gold II','Gold I','Platinum III','Platinum II','Platinum I','Diamond III','Diamond II','Diamond I','Master'];
+  const divisionColors=['#c99870','#b7c8db','#eac56c','#9dd4bb','#9dbfff','#cfadff'];
+  async function resolvePlayerNames(rows){
+    for(let i=0;i<rows.length;i+=5){
+      await Promise.all(rows.slice(i,i+5).map(async p=>{
+        
+        const url='https://api2.warera.io/trpc/user.getUserLite?input='+encodeURIComponent(JSON.stringify({userId:p.user}));
+        try{const r=await fetch(url,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Profil indisponible');const d=extractApiData(await r.json());if(d._id===p.user && d.username){p.username=d.username;p.name=d.username;}}catch(e){console.warn('Profil non résolu',p.user,e);}
+      }));
+    }
+  }
+  function drawRanking(target, rows, previous, units, date){
+    const c=target.getContext('2d'), w=720,h=target.height/2;
+    c.setTransform(2,0,0,2,0,0);
+    function rect(x,y,a,b,color){c.fillStyle=color;c.fillRect(x,y,a,b);}
+    function txt(t,x,y,size,color='#fff',align='center',bold=true,max=Infinity,serif=false){c.fillStyle=color;c.textAlign=align;c.textBaseline='middle';c.font=`${bold?'bold ':''}${size}px ${serif?'Georgia':'Arial'}, sans-serif`;while(c.measureText(String(t)).width>max && size>9){size--;c.font=`${bold?'bold ':''}${size}px ${serif?'Georgia':'Arial'}, sans-serif`;}c.fillText(String(t),x,y,max===Infinity?720:max);}
+    const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#243b55');g.addColorStop(.4,'#101c2e');g.addColorStop(1,'#0b1422');rect(0,0,w,h,g);
+    rect(0,0,240,4,'#2458bc');rect(240,0,240,4,'#fff');rect(480,0,240,4,'#e3444d');
+    txt(units?'LES UNITÉS MILITAIRES':'LE TEMPLE DES COMBATTANTS',360,29,25,'#f1f3f6','center',true,680,true);
+    const end=new Date(+date+6*86400000), th=new Date(+date+3*86400000), week=Math.ceil(((th-Date.UTC(th.getUTCFullYear(),0,1))/86400000+1)/7);
+    txt(`SEMAINE ${week} — ${date.toLocaleDateString('fr-FR',{timeZone:'UTC'})} AU ${end.toLocaleDateString('fr-FR',{timeZone:'UTC'})}`,360,49,10,'#bac8da');
+    rect(10,61,700,25,'#26384d');
+    [[ 'RANG FR',46],[units?'UNITÉ MILITAIRE':'NOM',185],['DÉGÂTS',348],['RANG MONDE',513],[units?'LIGUE UM':'LIGUE HEBDO',646]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));
+    const key=units?'mu':'user', old=new Map(previous.map(p=>[p[key],p])), rh=units?37:32;
+    const millions=n=>(Math.abs(n)/1e6).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' M';
+    function change(n,x,y,damage){const valid=Number.isFinite(n);txt(!valid?'—':n===0?'=':(n>0?'+':'−')+(damage?millions(n):Math.abs(n)),x,y,10,!valid||n===0?'#aab7c7':n>0?'#70dc9c':'#ff858d');}
+    rows.forEach((p,i)=>{const y=87+i*rh,mid=y+rh/2,prior=old.get(p[key]);rect(10,y,700,rh-1,i%2?'#19283a':'#142235');
+      txt(i+1,46,mid,20,['#e9c66c','#d0dae5','#cb9467'][i]||'#fff');
+      txt(p.name||p.username||('ID '+String(p[key]).slice(-8)),85,mid,15,'#fff','left',true,185);
+      txt(millions(p.value),348,mid,15);change(prior? p.value-prior.value:null,432,mid,true);
+      txt('#'+p.rank,497,mid,15);change(prior&&Number.isFinite(prior.rank)?prior.rank-p.rank:null,552,mid,false);
+      const l=p.league;
+      if(l){const d=l.division, label=units?(d===15?'♛ ':d>=9?'♦ ':'» ')+(divisions[d]||'—'):'✦ Niveau '+l.levelAvg;
+        const color=units?divisionColors[d===15?5:Math.floor(d/3)]:'#d5b9ff';
+        if(!units)rect(585,mid-10,85,20,'#38294f');
+        txt(label,627,mid,11,color,'center',true,94);txt('#'+l.rank+(p.leagueProvisional?'*':''),691,mid,12,l.rank===1?'#e9c66c':'#fff');
+      }else txt('—',646,mid,13,'#aab7c7');
+    });
+    txt('Évolutions par rapport à la semaine précédente',360,h-17,10,'#aab7c7');
+    if(rows.some(p=>p.leagueProvisional))txt('* Ligue : capture de sécurité',360,h-5,8,'#aab7c7');
+    target.hidden=false;
+  }
+  $('rankingPreview').addEventListener('click',async()=>{
+    const buttons=['rankingPreview','articleRun','nationalRun','run','runMu'];
+    if(buttons.some(id=>$(id).disabled))return;
+    $('rankingPreview').disabled=true;$('articleRun').disabled=true;$('nationalRun').disabled=true;
+    $('unitsCanvas').hidden=true;$('playersCanvas').hidden=true;
+    try{
+      setStatus('articleStatus','Aperçu : récupération des classements en direct…');
+      await runPlayers(); await runMilitaryUnits();
+      if($('status').classList.contains('error')||$('muStatus').classList.contains('error')||latestRows.length!==15||latestMuRows.length!==5)throw Error('Classements incomplets : consulte les messages des classements.');
+      const players=latestRows.map(p=>({...p})), units=latestMuRows.map(p=>({...p}));
+      const date=getCurrentWeekRange().start, end=getCurrentWeekRange().end.toISOString();
+      setStatus('articleStatus','Aperçu : pseudonymes et ligues…');
+      await resolvePlayerNames(players);
+      const jobs=[...players.map(p=>[p,false]),...units.map(p=>[p,true])];
+      for(let i=0;i<jobs.length;i+=5)await Promise.all(jobs.slice(i,i+5).map(async ([p,u])=>{
+        try{const proc=u?'muLeague.getMuLeague':'league.getUserLeague';const input=u?{muId:p.mu}:{userId:p.user};
+          const r=await fetch('https://api2.warera.io/trpc/'+proc+'?input='+encodeURIComponent(JSON.stringify(input)),{signal:AbortSignal.timeout(10000)});
+          if(!r.ok)throw Error('HTTP '+r.status);const d=extractApiData(await r.json());
+          if(Date.parse(d.weekEndsAt)!==Date.parse(end)||!Number.isFinite(d.me?.rank))return;
+          const v=u?d.me.division:d.league?.levelAvg;if(!Number.isFinite(v))return;
+          p.league=u?{division:v,rank:d.me.rank}:{levelAvg:Math.round(v),rank:d.me.rank};
+        }catch(e){console.warn('Ligue indisponible',e);}
+      }));
+      if(getCurrentWeekRange().start.getTime()!==date.getTime())throw Error('La semaine a changé pendant la lecture.');
+      drawRanking($('unitsCanvas'),units,[],true,date);drawRanking($('playersCanvas'),players,[],false,date);
+      setStatus('articleStatus','Aperçu provisoire — aucune publication ni archive modifiée. Évolutions non disponibles dans ce mode.'+(jobs.some(([p])=>!p.league)?' Certaines ligues sont indisponibles.':''));
+    }catch(e){setStatus('articleStatus',e.message,true);}finally{$('rankingPreview').disabled=false;$('articleRun').disabled=false;$('nationalRun').disabled=false;}
+  });
+  $('articleRun').addEventListener('click',async()=>{
+    const button=$('articleRun'),week=weekInput.value,token=$('publishToken').value;
+    button.disabled=true;$('unitsCanvas').hidden=true;$('playersCanvas').hidden=true;$('nationalRun').disabled=true;$('nationalDownload').disabled=true;$('articleCopy').disabled=true;$('articleText').hidden=true;
+    try{
+      if(!token)throw Error('Saisis le mot de passe de publication.');
+      setStatus('articleStatus','Lecture des archives finales…');
+      const article=await postToWorker({action:'articleWeek',weekStart:week});
+      const archive=await postToWorker({action:'nationalWeek',weekStart:week});
+      setStatus('articleStatus','Recherche des pseudonymes…');
+      await resolvePlayerNames(article.players);
+      drawRanking($('unitsCanvas'),article.units,article.previousUnits||[],true,new Date(week+'T00:00:00Z'));
+      drawRanking($('playersCanvas'),article.players,article.previousPlayers||[],false,new Date(week+'T00:00:00Z'));
+      drawNational(article.national,archive.previous||(week==='2026-11-23'?baseline:null),new Date(week+'T00:00:00Z'));
+      canvas.hidden=false;$('nationalDownload').disabled=false;
+      setStatus('nationalStatus','Archive finale du dimanche 23 h 58 UTC.');
+      const images=[];
+      for(const [target,label] of [[canvas,'La France au combat'],[$('unitsCanvas'),'Les unités militaires'],[$('playersCanvas'),'Le temple des combattants']]){
+        setStatus('articleStatus','Hébergement ImgBB : '+label+'…');
+        const result=await postToWorker({action:'publishBanner',weekStart:week,token,image:target.toDataURL('image/png').split(',')[1]});
+        images.push(`![${label}](${result.url})`);
+      }
+      const lines=[images[0],'',images[1],'',...article.units.map((u,i)=>`${i+1} - [${u.name||u.mu}](https://app.warera.io/mu/${encodeURIComponent(u.mu)})`),'',images[2],'',...article.players.map((p,i)=>`${i+1} - @${p.user}`)];
+      $('articleText').value=lines.join('\n');$('articleText').hidden=false;$('articleCopy').disabled=false;
+      setStatus('articleStatus','Article prêt à copier.'+(article.players.some(p=>!p.name&&!p.username)?' Certains pseudonymes sont indisponibles : identifiants abrégés affichés.':'')+(article.players.concat(article.units).some(p=>!p.league||p.leagueProvisional)?' Certaines ligues sont absentes ou provisoires.':''));
+    }catch(e){setStatus('articleStatus',e.message,true);}finally{button.disabled=false;$('nationalRun').disabled=false;}
+  });
+  $('articleCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('articleText').value);setStatus('articleStatus','Article copié.');}catch{setStatus('articleStatus','Copie automatique impossible : sélectionne le texte.',true);}});
+
+  const donationWeek = getCurrentWeekRange();
+
+  $('donationPeriod').textContent =
+    `Période UTC : du ${formatDateUTC(donationWeek.start)} ` +
+    `à 00 h 00 inclus au ${formatDateUTC(donationWeek.end)} ` +
+    `à 00 h 00 exclu.`;
+
+  // ==========================
+  // TOP 15 JOUEURS FRANÇAIS
+  // ==========================
+
+  async function getPlayerPage(cursor) {
+    const payload = {
+      rankingType: 'weeklyUserDamages',
+      limit: PAGE_SIZE
+    };
+
+    if (cursor) {
+      payload.cursor = cursor;
+    }
+
+    const json = await postToWorker(payload);
+    const data = extractApiData(json);
+
+    if (!data || !Array.isArray(data.items)) {
+      throw new Error(
+        'Réponse inattendue : classement des joueurs introuvable.'
+      );
+    }
+
+    return data;
+  }
+
+  async function runPlayers() {
+    const button = $('run');
+
+    button.disabled = true;
+
+    $('results').style.display = 'none';
+    $('stats').hidden = true;
+    $('rows').replaceChildren();
+
+    latestRows = [];
+
+    let cursor = null;
+    let pages = 0;
+    let worldCount = null;
+    let french = [];
+
+    const usedCursors = new Set();
+
+    try {
+      do {
+        const data = await getPlayerPage(cursor);
+
+        pages += 1;
+
+        if (
+          data.ranking &&
+          Number.isFinite(data.ranking.count)
+        ) {
+          worldCount = data.ranking.count;
+        }
+
+        french.push(
+          ...data.items.filter(
+            item => item.country === FRANCE_ID
+          )
+        );
+
+        french.sort(
+          (a, b) =>
+            (a.rank ?? Infinity) - (b.rank ?? Infinity)
+        );
+
+        setStatus(
+          'status',
+          `Lecture en cours… ${pages} page(s), ` +
+          `${french.length} joueur(s) français trouvé(s).`
+        );
+
+        const next = data.nextCursor || null;
+
+        if (!next || french.length >= PLAYER_TARGET) {
+          cursor = null;
+          break;
+        }
+
+        if (usedCursors.has(next)) {
+          throw new Error(
+            'Le curseur reçu a déjà été utilisé.'
+          );
+        }
+
+        usedCursors.add(next);
+        cursor = next;
+
+        await new Promise(
+          resolve => setTimeout(resolve, 120)
+        );
+
+      } while (cursor);
+
+      latestRows = french.slice(0, PLAYER_TARGET);
+
+      $('found').textContent = latestRows.length;
+      $('pages').textContent = pages;
+
+      $('total').textContent =
+        worldCount === null
+          ? '—'
+          : formatNumber(worldCount);
+
+      $('stats').hidden = false;
+
+      if (latestRows.length === 0) {
+        setStatus(
+          'status',
+          'Aucun joueur français trouvé.',
+          true
+        );
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+
+      latestRows.forEach((item, index) => {
+        const tr = document.createElement('tr');
+
+        const values = [
+          index + 1,
+          `@${item.user ?? '—'}`,
+          formatMillions(item.value ?? 0)
+        ];
+
+        values.forEach((value, i) => {
+          const td = document.createElement('td');
+
+          td.textContent = value;
+
+          if (i === 2) {
+            td.className = 'num';
+          }
+
+          tr.appendChild(td);
+        });
+
+        fragment.appendChild(tr);
+      });
+
+      $('rows').appendChild(fragment);
+
+      $('results').style.display = 'block';
+
+      setStatus(
+        'status',
+        latestRows.length >= PLAYER_TARGET
+          ? `Terminé : top ${PLAYER_TARGET} français récupéré en ${pages} page(s).`
+          : `Terminé : seulement ${latestRows.length} joueur(s) français trouvé(s).`
+      );
+
+    } catch (error) {
+      console.error(error);
+
+      setStatus(
+        'status',
+        error.message || 'Une erreur est survenue.',
+        true
+      );
+
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  // ==========================
+  // TOP 5 UM FRANÇAISES
+  // ==========================
+
+  async function getMuRankingPage(cursor) {
+    const payload = {
+      rankingType: 'muWeeklyDamages',
+      limit: PAGE_SIZE
+    };
+
+    if (cursor) {
+      payload.cursor = cursor;
+    }
+
+    const json = await postToWorker(payload);
+    const data = extractApiData(json);
+
+    if (!data || !Array.isArray(data.items)) {
+      throw new Error(
+        'Réponse inattendue : classement des UM introuvable.'
+      );
+    }
+
+    return data;
+  }
+
+  async function getMuDetails(muId) {
+    const json = await postToWorker({ muId });
+    const data = extractApiData(json);
+
+    if (!data || !data._id) {
+      throw new Error(
+        `Impossible de récupérer la fiche de l'UM ${muId}.`
+      );
+    }
+
+    return data;
+  }
+
+  async function runMilitaryUnits() {
+    const button = $('runMu');
+
+    button.disabled = true;
+
+    $('muResults').style.display = 'none';
+    $('muStats').hidden = true;
+    $('muRows').replaceChildren();
+
+    latestMuRows = [];
+
+    let cursor = null;
+    let pages = 0;
+    let worldCount = null;
+
+    const frenchUnits = [];
+    const checkedUnits = new Set();
+    const usedCursors = new Set();
+
+    try {
+      do {
+        const data = await getMuRankingPage(cursor);
+
+        pages += 1;
+
+        if (
+          data.ranking &&
+          Number.isFinite(data.ranking.count)
+        ) {
+          worldCount = data.ranking.count;
+        }
+
+        const candidates = data.items.filter(
+          item =>
+            item.mu &&
+            !checkedUnits.has(item.mu)
+        );
+
+        for (
+          let i = 0;
+          i < candidates.length;
+          i += MU_BATCH_SIZE
+        ) {
+          const batch = candidates.slice(
+            i,
+            i + MU_BATCH_SIZE
+          );
+
+          batch.forEach(
+            item => checkedUnits.add(item.mu)
+          );
+
+          setStatus(
+            'muStatus',
+            `Recherche en cours… ${pages} page(s) parcourue(s), ` +
+            `${checkedUnits.size} UM examinées, ` +
+            `${frenchUnits.length} UM française(s) trouvée(s).`
+          );
+
+          const details = await Promise.all(
+            batch.map(
+              item => getMuDetails(item.mu)
+            )
+          );
+
+          for (let j = 0; j < batch.length; j++) {
+            const rankingItem = batch[j];
+            const detail = details[j];
+
+            if (detail.country === FRANCE_ID) {
+              frenchUnits.push({
+                mu: rankingItem.mu,
+                name: detail.name || 'UM sans nom',
+                value: rankingItem.value,
+                rank: rankingItem.rank
+              });
+            }
+          }
+
+          frenchUnits.sort(
+            (a, b) =>
+              (a.rank ?? Infinity) - (b.rank ?? Infinity)
+          );
+
+          if (frenchUnits.length >= MU_TARGET) {
+            break;
+          }
+
+          await new Promise(
+            resolve => setTimeout(resolve, 120)
+          );
+        }
+
+        if (frenchUnits.length >= MU_TARGET) {
+          cursor = null;
+          break;
+        }
+
+        const next = data.nextCursor || null;
+
+        if (!next) {
+          cursor = null;
+          break;
+        }
+
+        if (usedCursors.has(next)) {
+          throw new Error(
+            'Le curseur du classement des UM a déjà été utilisé.'
+          );
+        }
+
+        usedCursors.add(next);
+        cursor = next;
+
+        await new Promise(
+          resolve => setTimeout(resolve, 120)
+        );
+
+      } while (cursor);
+
+      latestMuRows = frenchUnits.slice(0, MU_TARGET);
+
+      $('muFound').textContent = latestMuRows.length;
+      $('muPages').textContent = pages;
+
+      $('muTotal').textContent =
+        worldCount === null
+          ? '—'
+          : formatNumber(worldCount);
+
+      $('muStats').hidden = false;
+
+      if (latestMuRows.length === 0) {
+        setStatus(
+          'muStatus',
+          'Aucune UM française trouvée.',
+          true
+        );
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+
+      latestMuRows.forEach((item, index) => {
+        const tr = document.createElement('tr');
+
+        const muUrl =
+          `https://app.warera.io/mu/${item.mu}`;
+
+        const values = [
+          index + 1,
+          muUrl,
+          formatMillions(item.value ?? 0)
+        ];
+
+        values.forEach((value, i) => {
+          const td = document.createElement('td');
+
+          if (i === 1) {
+            const link = document.createElement('a');
+
+            link.href = value;
+            link.textContent = value;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+
+            td.appendChild(link);
+
+          } else {
+            td.textContent = value;
+          }
+
+          if (i === 2) {
+            td.className = 'num';
+          }
+
+          tr.appendChild(td);
+        });
+
+        fragment.appendChild(tr);
+      });
+
+      $('muRows').appendChild(fragment);
+
+      $('muResults').style.display = 'block';
+
+      setStatus(
+        'muStatus',
+        latestMuRows.length >= MU_TARGET
+          ? `Terminé : top ${MU_TARGET} des UM françaises récupéré en ${pages} page(s).`
+          : `Terminé : seulement ${latestMuRows.length} UM française(s) trouvée(s) avant la fin du classement.`
+      );
+
+    } catch (error) {
+      console.error(error);
+
+      setStatus(
+        'muStatus',
+        error.message || 'Une erreur est survenue.',
+        true
+      );
+
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  // ==========================
+  // TOP 10 DONATEURS FRANÇAIS
+  // ==========================
+
+  async function getDonationPage(cursor) {
+    const payload = {
+      action: 'donationTransactions',
+      limit: PAGE_SIZE
+    };
+
+    if (cursor) {
+      payload.cursor = cursor;
+    }
+
+    const json = await postToWorker(payload);
+    const data = extractApiData(json);
+
+    if (!data || !Array.isArray(data.items)) {
+      throw new Error(
+        'Réponse inattendue : liste des transactions introuvable.'
+      );
+    }
+
+    return data;
+  }
+
+  async function runDonations() {
+    const button = $('runDonations');
+
+    button.disabled = true;
+
+    $('donationResults').style.display = 'none';
+    $('donationStats').hidden = true;
+    $('donationRows').replaceChildren();
+
+    latestDonationRows = [];
+
+    let cursor = null;
+    let pages = 0;
+
+    let donationCount = 0;
+    let donationTotal = 0;
+
+    let cutoffReached = false;
+    let previousTimestamp = Infinity;
+
+    const donors = new Map();
+    const usedCursors = new Set();
+
+    const weekStart = donationWeek.start.getTime();
+    const weekEnd = donationWeek.end.getTime();
+
+    try {
+      do {
+        if (pages >= MAX_DONATION_PAGES) {
+          throw new Error(
+            `Limite de sécurité atteinte : ${MAX_DONATION_PAGES} pages. ` +
+            'Le classement ne peut pas être considéré comme complet.'
+          );
+        }
+
+        const data = await getDonationPage(cursor);
+
+        pages += 1;
+
+        for (const item of data.items) {
+          // Vérifier la date de toutes les transactions,
+          // pas uniquement celles de type donation.
+
+          if (!item.createdAt) {
+            throw new Error(
+              'Une transaction ne possède pas de date. ' +
+              'Impossible de garantir la fiabilité du classement.'
+            );
+          }
+
+          const timestamp = new Date(item.createdAt).getTime();
+
+          if (!Number.isFinite(timestamp)) {
+            throw new Error(
+              'Date de transaction invalide. ' +
+              'Impossible de garantir la fiabilité du classement.'
+            );
+          }
+
+          // Vérifier que les transactions sont bien triées
+          // de la plus récente à la plus ancienne.
+
+          if (timestamp > previousTimestamp) {
+            throw new Error(
+              'Les transactions ne sont pas classées de la plus récente ' +
+              'à la plus ancienne. Arrêt pour éviter un classement incomplet.'
+            );
+          }
+
+          previousTimestamp = timestamp;
+
+          // Arrêter dès que le début de semaine est dépassé.
+
+          if (timestamp < weekStart) {
+            cutoffReached = true;
+            break;
+          }
+
+          // Le début de semaine suivante est exclu.
+
+          if (timestamp >= weekEnd) {
+            continue;
+          }
+
+          // Ne conserver que les dons français.
+
+          if (
+            item.transactionType !== 'donation' ||
+            item.sellerCountryId !== FRANCE_ID ||
+            !item.buyerId
+          ) {
+            continue;
+          }
+
+          const amount = Number(item.money);
+
+          if (!Number.isFinite(amount) || amount <= 0) {
+            continue;
+          }
+
+          donationCount += 1;
+          donationTotal += amount;
+
+          const buyerId = String(item.buyerId);
+
+          donors.set(
+            buyerId,
+            (donors.get(buyerId) || 0) + amount
+          );
+        }
+
+        setStatus(
+          'donationStatus',
+          cutoffReached
+            ? `Début de semaine dépassé : arrêt après ${pages} page(s).`
+            : `Récupération en cours… ${pages} page(s) parcourue(s), ` +
+              `${donationCount} don(s) français comptabilisé(s), ` +
+              `${donors.size} donateur(s) identifié(s).`
+        );
+
+        // Aucune page supplémentaire si la limite est atteinte.
+
+        if (cutoffReached) {
+          cursor = null;
+          break;
+        }
+
+        const next = data.nextCursor || null;
+
+        if (!next) {
+          cursor = null;
+          break;
+        }
+
+        if (usedCursors.has(next)) {
+          throw new Error(
+            'Le curseur des transactions a déjà été utilisé. ' +
+            'Le classement est incomplet.'
+          );
+        }
+
+        usedCursors.add(next);
+        cursor = next;
+
+        await new Promise(
+          resolve => setTimeout(resolve, 120)
+        );
+
+      } while (cursor);
+
+      // Construire le classement des donateurs.
+
+      latestDonationRows = Array.from(
+        donors.entries()
+      )
+        .map(([buyerId, amount]) => ({
+          buyerId,
+          amount
+        }))
+        .sort((a, b) => b.amount - a.amount)
+        .slice(0, 10);
+
+      $('donationPages').textContent = pages;
+
+      $('donationCount').textContent =
+        formatNumber(donationCount);
+
+      $('donationDonors').textContent =
+        formatNumber(donors.size);
+
+      $('donationTotal').textContent =
+        formatNumber(donationTotal);
+
+      $('donationStats').hidden = false;
+
+      if (latestDonationRows.length === 0) {
+        setStatus(
+          'donationStatus',
+          'Aucun don français trouvé sur cette période.',
+          true
+        );
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+
+      latestDonationRows.forEach((item, index) => {
+        const tr = document.createElement('tr');
+
+        const values = [
+          index + 1,
+          `@${item.buyerId}`,
+          formatNumber(item.amount)
+        ];
+
+        values.forEach((value, i) => {
+          const td = document.createElement('td');
+
+          td.textContent = value;
+
+          if (i === 2) {
+            td.className = 'num';
+          }
+
+          tr.appendChild(td);
+        });
+
+        fragment.appendChild(tr);
+      });
+
+      $('donationRows').appendChild(fragment);
+
+      $('donationResults').style.display = 'block';
+
+      setStatus(
+        'donationStatus',
+        `Terminé : ${latestDonationRows.length} donateur(s) dans le Top 10. ` +
+        `${pages} page(s) parcourue(s). ` +
+        (
+          cutoffReached
+            ? 'Arrêt effectué au début de la semaine.'
+            : 'Fin des transactions atteinte.'
+        )
+      );
+
+    } catch (error) {
+      console.error(error);
+
+      latestDonationRows = [];
+
+      $('donationResults').style.display = 'none';
+      $('donationStats').hidden = true;
+
+      setStatus(
+        'donationStatus',
+        error.message || 'Une erreur est survenue.',
+        true
+      );
+
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  // ==========================
+  // BOUTONS DE COPIE
+  // ==========================
+
+  $('copy').addEventListener('click', async () => {
+    if (!latestRows.length) {
+      return;
+    }
+
+    const textToCopy = latestRows.map(
+      (item, index) =>
+        `${index + 1} - @${item.user} - ` +
+        `${formatMillions(item.value ?? 0)}`
+    ).join('\n');
+
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+
+      setStatus(
+        'status',
+        'Résultats copiés dans le presse-papiers.'
+      );
+
+    } catch {
+      setStatus(
+        'status',
+        'Impossible de copier automatiquement.',
+        true
+      );
+    }
+  });
+
+  $('muCopy').addEventListener('click', async () => {
+    if (!latestMuRows.length) {
+      return;
+    }
+
+    const textToCopy = latestMuRows.map(item => {
+      const index = latestMuRows.indexOf(item);
+      const muUrl =
+        `https://app.warera.io/mu/${item.mu}`;
+
+      return (
+        `${index + 1} - [${muUrl}](${muUrl}) - ` +
+        `${formatMillions(item.value ?? 0)}`
+      );
+    }).join('\n');
+
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+
+      setStatus(
+        'muStatus',
+        'Résultats copiés dans le presse-papiers.'
+      );
+
+    } catch {
+      setStatus(
+        'muStatus',
+        'Impossible de copier automatiquement.',
+        true
+      );
+    }
+  });
+
+  $('donationCopy').addEventListener('click', async () => {
+    if (!latestDonationRows.length) {
+      return;
+    }
+
+    const textToCopy = latestDonationRows.map(
+      (item, index) =>
+        `${index + 1} - @${item.buyerId} - ` +
+        `${formatNumber(item.amount)}`
+    ).join('\n');
+
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+
+      setStatus(
+        'donationStatus',
+        'Top 10 des donateurs copié dans le presse-papiers.'
+      );
+
+    } catch {
+      setStatus(
+        'donationStatus',
+        'Impossible de copier automatiquement.',
+        true
+      );
+    }
+  });
+
+  // ==========================
+  // ÉVÉNEMENTS
+  // ==========================
+
+  $('run').addEventListener(
+    'click',
+    runPlayers
+  );
+
+  $('runMu').addEventListener(
+    'click',
+    runMilitaryUnits
+  );
+
+  $('runDonations').addEventListener(
+    'click',
+    runDonations
+  );
+
+})();
+</script>
+
+</body>
+</html>
