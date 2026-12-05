@@ -169,9 +169,13 @@
     <p><label>Mot de passe de publication : <input id="publishToken" type="password" autocomplete="off"></label> <button id="rankingPreview">Aperçu des classements</button> <button id="articleRun">Générer l’article hebdomadaire</button></p><p id="articleStatus" role="status" class="note"></p><textarea id="articleText" readonly hidden style="width:100%;min-height:240px"></textarea><p><button id="articleCopy" disabled>Copier l’article complet</button></p>
     <p id="nationalStatus" class="note" role="status">En attente.</p>
     <canvas id="nationalCanvas" width="1440" height="600" style="width:100%;height:auto;border-radius:8px" hidden></canvas>
-    <canvas id="unitsCanvas" width="1920" height="970" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
+
     <p><button id="pyramidTest">Tester la pyramide des niveaux</button> <span id="pyramidStatus" role="status"></span></p>
-    <canvas id="pyramidCanvas" width="1440" height="1200" style="width:100%;max-width:480px;height:auto;margin:12px auto" hidden></canvas>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0">
+      <canvas id="pyramidCanvas" width="1440" height="1200" style="width:100%;height:auto" hidden></canvas>
+      <canvas id="territoryCanvas" width="1440" height="1200" style="width:100%;height:auto" hidden></canvas>
+    </div>
+    <canvas id="unitsCanvas" width="1920" height="970" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
     <canvas id="playersCanvas" width="1440" height="1200" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
   </section>
 
@@ -461,9 +465,10 @@
     });
     const t=data.territory,p=prior?.territory;text(`${t.coreControlled} / ${t.coreTotal}`,810,188,30,'#fff',true);delta(p?t.coreControlled-p.coreControlled:null,810,209,15);ctx.font='bold 17px Arial, sans-serif';const labelWidth=ctx.measureText('CONQUÊTES : ').width;ctx.font='bold 30px Arial, sans-serif';const numberWidth=ctx.measureText(String(t.conquered)).width;const left=810-(labelWidth+numberWidth)/2;text('CONQUÊTES :',left+labelWidth/2,235,17,'#fff',true);text(String(t.conquered),left+labelWidth+numberWidth/2,235,30,'#fff',true);delta(p?t.conquered-p.conquered:null,810,253,13);
     await drawConquestCountries(t);
+    drawTerritory(t);
   }
   $('nationalRun').addEventListener('click',async()=>{
-    $('nationalRun').disabled=true; $('nationalDownload').disabled=true; canvas.hidden=true;
+    $('nationalRun').disabled=true; $('nationalDownload').disabled=true; canvas.hidden=true;$('territoryCanvas').hidden=true;$('pyramidCanvas').hidden=true;
     try {
       const week=weekInput.value,date=new Date(week+'T00:00:00Z');
       if(!Number.isFinite(+date)||date.getUTCDay()!==1)throw Error('Choisis un lundi UTC.');
@@ -688,15 +693,51 @@
     target.hidden=false;
     new Set(rows.flatMap(p=>[p.bitmap,p.best?.bitmap,p.muBitmap]).filter(Boolean)).forEach(b=>b.close());
   }
+  function tacticalFrame(g){
+    g.setTransform(4,0,0,4,0,0);
+    const bg=g.createLinearGradient(0,0,360,300);bg.addColorStop(0,'#071c2d');bg.addColorStop(1,'#03101c');
+    g.fillStyle=bg;g.fillRect(0,0,360,300);
+    g.save();g.strokeStyle='#12628a';g.globalAlpha=.13;g.lineWidth=.4;
+    for(let x=12;x<350;x+=12){g.beginPath();g.moveTo(x,10);g.lineTo(x,290);g.stroke();}
+    for(let y=12;y<290;y+=12){g.beginPath();g.moveTo(10,y);g.lineTo(350,y);g.stroke();}
+    g.restore();g.save();g.beginPath();g.roundRect(4,4,352,292,10);g.strokeStyle='#00aaff';g.lineWidth=2;g.shadowColor='#00bfff';g.shadowBlur=18;g.stroke();g.shadowBlur=5;g.strokeStyle='#a5efff';g.lineWidth=.8;g.stroke();g.restore();
+  }
+  function drawTerritory(t){
+    const c=$('territoryCanvas'),g=c.getContext('2d');c.hidden=true;if(!t)return;
+    tacticalFrame(g);
+    const txt=(v,x,y,z=9,col='#e1efff',align='left',bold=false)=>{g.font=(bold?'bold ':'')+z+'px Arial';g.fillStyle=col;g.textAlign=align;g.textBaseline='middle';g.fillText(String(v),x,y,align==='center'?330:Math.max(1,345-x));};
+    txt('SITUATION TERRITORIALE',180,21,14,'#fff','center',true);
+    txt('Territoire national',180,42,10,'#b9dfff','center',true);
+    txt(t.coreControlled+' / '+t.coreTotal,180,61,19,'#64db91','center',true);
+    txt('Hors contrôle : '+Math.max(0,t.coreTotal-t.coreControlled),180,78,9,'#ffb0a0','center');
+    txt('Locations : non renseignées',180,90,8,'#e7d19c','center');
+    const core=Array.isArray(t.coreRegions)?t.coreRegions:[];
+    let y=103;
+    if(core.length && core.every(r=>typeof r.name==='string')){
+      const step=11;core.forEach((r,i)=>{const x=14+(i%2)*166;txt(r.name,x,y+Math.floor(i/2)*step,8);});y+=Math.ceil(core.length/2)*step;
+    }else{txt('Détail national non disponible dans cette archive',180,y,8,'#a5b4c8','center');y+=12;}
+    y+=5;g.strokeStyle='#24678c';g.beginPath();g.moveTo(12,y);g.lineTo(348,y);g.stroke();y+=12;
+    txt('CONQUÊTES EXTÉRIEURES : '+t.conquered,180,y,11,'#fff','center',true);y+=12;
+    const groups=new Map(),names=new Intl.DisplayNames(['fr'],{type:'region'});
+    for(const r of (Array.isArray(t.conqueredRegions)?t.conqueredRegions:[])){const id=r.initialCountry||'';if(!groups.has(id))groups.set(id,[]);groups.get(id).push(r);}
+    const rows=[];
+    for(const [id,rs] of [...groups].sort((a,b)=>b[1].length-a[1].length)){
+      const code=conquestCountryCodes[id];rows.push({s:(code?names.of(code.toUpperCase()):'Pays non identifié')+' — '+rs.length,head:true});
+      const list=rs.map(r=>r.name||r.regionName||'Nom indisponible');
+      let line='';for(const name of list){const next=line?line+' · '+name:name;g.font='8px Arial';if(line&&g.measureText(next).width>320){rows.push({s:line});line=name;}else line=next;}if(line)rows.push({s:line});
+    }
+    if(!rows.length)rows.push({s:t.conquered?'Détail des conquêtes indisponible':'Aucune conquête'});
+    const step=Math.min(12,(282-y)/Math.max(1,rows.length));if(step<7){txt('Détail trop volumineux pour cet écran',180,y,9,'#a5b4c8','center');}else rows.forEach((r,i)=>txt(r.s,16,y+i*step,Math.min(r.head?10:8,step-1),r.head?'#72d7ff':'#e1efff','left',r.head));
+    c.hidden=false;
+  }
   function drawPyramid(p){
     const c=$('pyramidCanvas'),g=c.getContext('2d');
     if(!p||!Array.isArray(p.bands)||p.bands.length!==8||p.bands.some(b=>!Number.isFinite(b.count)||!Number.isFinite(b.percent)))throw Error('Pyramide indisponible');
-    g.setTransform(4,0,0,4,0,0);g.fillStyle='#101b2c';g.fillRect(0,0,360,300);
-    ['#244aa5','#ffffff','#d83b48'].forEach((v,i)=>{g.fillStyle=v;g.fillRect(i*120,0,120,4)});
+    tacticalFrame(g);
     const text=(t,x,y,size,color,weight='600')=>{g.font=weight+' '+size+'px Arial';g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y)};
     const delta=n=>n==null?'—':n>0?'+'+n:n===0?'=':String(n);
     const color=n=>n>0?'#16843d':n<0?'#bd2536':'#555555';
-    text('PYRAMIDE DES NIVEAUX',180,21,14,'#e7d19c');
+    text('PYRAMIDE DES NIVEAUX',180,21,14,'#ffffff','italic bold');
     const totalLabel=p.total+' citoyens français',totalDelta=delta(p.delta);
     g.font='600 10px Arial';const tw=g.measureText(totalLabel).width;
     g.font='600 8px Arial';const dw=g.measureText(totalDelta).width;
@@ -785,7 +826,16 @@
       const images=[];
       $('pyramidCanvas').hidden=true;
       if(article.citizens?.complete && article.citizens.pyramid)drawPyramid(article.citizens.pyramid);
-      for(const [target,label] of [[canvas,'État-major'],[$('unitsCanvas'),'Les unités militaires'],[$('playersCanvas'),'Le temple des combattants'],...($('pyramidCanvas').hidden?[]:[[$('pyramidCanvas'),'Pyramide des niveaux']])]){
+      const panels=[];
+      if(!$('pyramidCanvas').hidden && !$('territoryCanvas').hidden){
+        const combined=document.createElement('canvas');combined.width=2880;combined.height=1200;
+        const cg=combined.getContext('2d');cg.drawImage($('pyramidCanvas'),0,0);cg.drawImage($('territoryCanvas'),1440,0);
+        panels.push([combined,'Population et situation territoriale']);
+      }else{
+        if(!$('pyramidCanvas').hidden)panels.push([$('pyramidCanvas'),'Pyramide des niveaux']);
+        if(!$('territoryCanvas').hidden)panels.push([$('territoryCanvas'),'Situation territoriale']);
+      }
+      for(const [target,label] of [[canvas,'État-major'],...panels,[$('unitsCanvas'),'Les unités militaires'],[$('playersCanvas'),'Le temple des combattants']]){
         setStatus('articleStatus','Hébergement ImgBB : '+label+'…');
         const result=await postToWorker({action:'publishBanner',weekStart:week,token,image:target.toDataURL('image/png').split(',')[1]});
         images.push(`![${label}](${result.url})`);
