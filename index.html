@@ -706,12 +706,7 @@
     const max=Math.max(1,...p.bands.map(b=>b.count)),colors=['#8e1526','#c33930','#d65a24','#dca72d','#91a23b','#258a73','#248aa9','#315caa'];
     [...p.bands].reverse().forEach((b,i)=>{
       const y=53+i*29,w=Math.max(30,320*b.count/max);g.fillStyle=colors[i];g.beginPath();g.roundRect(180-w/2,y,w,26,3);g.fill();
-      const levelBadge=(n,x)=>{
-        g.save();g.translate(x,y+7);g.beginPath();g.moveTo(0,-6);g.lineTo(5.5,-3);g.lineTo(5.5,3);g.lineTo(0,6);g.lineTo(-5.5,3);g.lineTo(-5.5,-3);g.closePath();g.fillStyle='#302044';g.fill();g.strokeStyle='#8954c2';g.lineWidth=.8;g.lineJoin='round';g.stroke();g.restore();
-        text(String(n),x,y+7,7.5,'#c6a2f4','bold');
-      };
-      if(b.min===b.max){levelBadge(b.min,180);text('★',170,y+7,7,'#e7d19c');}
-      else{levelBadge(b.min,172);text('-',180,y+7,7,'#ffffff');levelBadge(b.max,188);}
+      text(b.min===b.max?'★ '+b.min:b.min+'-'+b.max,180,y+7,9,'#ffffff');
       const parts=[['   '+b.count,9,'#111111'],[delta(b.delta),6,color(b.delta)],[b.percent.toFixed(1).replace('.',',')+'%',9,'#111111']];
       const widths=parts.map(([t,z])=>{g.font='600 '+z+'px Arial';return g.measureText(t).width});let x=180-(widths.reduce((a,b)=>a+b,0)+5)/2;
       g.save();g.translate(x,y+15);g.scale(.5,.5);g.fillStyle='#111111';g.beginPath();g.arc(6,2.8,2.8,0,Math.PI*2);g.fill();g.fill(new Path2D('M3.3 6 Q6 4.5 8.7 6 L12 9.5 L10 11 L8.5 9.5 L10 15 L6.8 15 L6 11.5 L5.2 15 L2 15 L3.5 9.5 L2 11 L0 9.5 Z'));g.restore();
