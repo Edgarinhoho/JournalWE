@@ -714,6 +714,16 @@
     });
     text('Évolutions par rapport à la semaine précédente',180,293,8,'#a5b4c8');c.hidden=false;
   }
+  // Keep the publication password only for this browser tab's session.
+  const publishTokenInput=$('publishToken');
+  const publishTokenSessionKey='journalwe.publishToken';
+  try{publishTokenInput.value=sessionStorage.getItem(publishTokenSessionKey)||'';}catch(e){}
+  publishTokenInput.addEventListener('input',()=>{
+    try{
+      if(publishTokenInput.value)sessionStorage.setItem(publishTokenSessionKey,publishTokenInput.value);
+      else sessionStorage.removeItem(publishTokenSessionKey);
+    }catch(e){}
+  });
   $('pyramidTest').addEventListener('click',async()=>{
     const button=$('pyramidTest');button.disabled=true;$('pyramidCanvas').hidden=true;
     try{const token=$('publishToken').value;if(!token)throw Error('Saisis le mot de passe de publication.');
