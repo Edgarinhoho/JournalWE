@@ -746,8 +746,8 @@
     text(totalDelta,left+tw+4+dw/2,36,8,p.delta>0?'#64db91':p.delta<0?'#ff8080':'#a5b4c8');
     const max=Math.max(1,...p.bands.map(b=>b.count)),colors=['#8e1526','#c33930','#d65a24','#dca72d','#91a23b','#258a73','#248aa9','#315caa'];
     [...p.bands].reverse().forEach((b,i)=>{
-      const y=53+i*29,w=320*b.count/max;
-      if(b.count>0){g.fillStyle=colors[i];g.beginPath();g.roundRect(180-w/2,y,w,26,Math.min(3,w/2));g.fill();}
+      const y=53+i*29,w=b.count===0?2:Math.max(4,320*b.count/max);
+      g.fillStyle=colors[i];g.beginPath();g.roundRect(180-w/2,y,w,26,Math.min(3,w/2));g.fill();
       const narrow=w<80, ink=narrow?'#e1efff':'#111111';
       text(b.min===b.max?'★ '+b.min:b.min+'-'+b.max,180,y+7,9,'#ffffff');
       const parts=b.count===0?[['   0',9,ink]]:[['   '+b.count,9,ink],[delta(b.delta),6,narrow?(b.delta>0?'#64db91':b.delta<0?'#ff8080':'#a5b4c8'):color(b.delta)],[b.percent.toFixed(1).replace('.',',')+'%',9,ink]];
