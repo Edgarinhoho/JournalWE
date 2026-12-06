@@ -617,9 +617,9 @@
     rect(0,0,w/3,4,'#2458bc');rect(w/3,0,w/3,4,'#fff');rect(2*w/3,0,w/3,4,'#e3444d');
     const parkingWeek=!units&&new Date(+date).toISOString().slice(0,10)==='2026-11-30'&&parking49Image;
     if(parkingWeek){
-      c.drawImage(parking49Image,0,4,w,57);
-      c.fillStyle='rgba(8,17,30,.8)';c.fillRect(w/2-85,51,170,10);
-      txt(weekLabel(date),w/2,56,8,'#ffffff');
+      c.drawImage(parking49Image,0,4,w,106);
+      rect(0,110,w,14,'#101c2e');
+      txt(weekLabel(date),w/2,117,10,'#bac8da');
     }else{
     paintHeaderArt(c,units);
     const metal=c.createLinearGradient(0,14,0,40);metal.addColorStop(0,'#ffffff');metal.addColorStop(.48,'#f4f1e9');metal.addColorStop(1,'#aab8ca');
@@ -629,13 +629,14 @@
     const end=new Date(+date+6*86400000), th=new Date(+date+3*86400000), week=Math.ceil(((th-Date.UTC(th.getUTCFullYear(),0,1))/86400000+1)/7);
     txt(weekLabel(date),w/2,49,10,'#bac8da');
     }
+    if(parkingWeek)c.translate(0,63);
     rect(10,61,w-20,25,'#26384d');
     [[ 'RANG FR',46],[units?'UNITÉ MILITAIRE':'NOM',185],['DÉGÂTS',units?348:310],['RANG MONDE',units?497:424],[units?'LIGUE UM':'LIGUE HEBDO',units?646:525]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));
     if(!units)txt('UM',267,74,10,'#c7d4e5');
     if(!units)txt('DÉG/MOIS',650,74,10,'#c7d4e5');
     if(units){c.save();c.translate(287,74);c.scale(.65,.65);c.translate(-16,-16);c.fillStyle='#c7d4e5';c.beginPath();c.arc(16,6,4,0,Math.PI*2);c.fill();c.fill(new Path2D('M10 12 Q16 10 22 12 L25 20 L21 21 L20 17 L20 30 H17 L16 22 L15 30 H12 V17 L11 21 L7 20Z'));c.restore();}
     if(units)txt('MEILLEUR COMBATTANT',835,74,10,'#c7d4e5');
-    const key=units?'mu':'user', old=new Map(previous.map(p=>[p[key],p])), rh=units?37:32;
+    const key=units?'mu':'user', old=new Map(previous.map(p=>[p[key],p])), rh=units?37:parkingWeek?27.8:32;
     const millions=n=>(Math.abs(n)/1e6).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' M';
     function change(n,x,y,damage){const valid=Number.isFinite(n);txt(!valid?'—':n===0?'=':(n>0?'+':'−')+(damage?millions(n):Math.abs(n)),x,y,10,!valid||n===0?'#aab7c7':n>0?'#70dc9c':'#ff858d','left');}
     function paintName(p,nx,mid,right){
@@ -696,6 +697,7 @@
       if(!units){const m=monthly?.rows?.[p.user];if(m){txt(millions(m.value).replace(/ M$/,'M'),620,mid,13);txt('#'+m.rank,672,mid,12,['','#e9c66c','#d0dae5','#b97658'][m.rank]||'#fff');change(m.delta,692,mid,false);if(m.rank===1&&monthly.complete){c.save();c.fillStyle='#e9c66c';c.strokeStyle='#e9c66c';c.lineWidth=1;c.beginPath();c.moveTo(651,mid-5);c.lineTo(659,mid-5);c.lineTo(658,mid);c.quadraticCurveTo(655,mid+4,652,mid);c.closePath();c.fill();c.strokeRect(649,mid-4,3,4);c.strokeRect(658,mid-4,3,4);c.fillRect(654,mid+2,2,3);c.fillRect(652,mid+5,6,1);c.restore();}}else txt('—',650,mid,13,'#aab7c7');}
       if(units){const b=p.best;if(b){if(b.bitmap){const im=b.bitmap,s=Math.min(im.width,im.height);c.save();c.beginPath();c.arc(735,mid,13,0,Math.PI*2);c.clip();c.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,722,mid-13,26,26);c.restore();}paintName(b,753,mid,865);txt(millions(b.value)+(p.bestProvisional?'*':''),909,mid,13);}else txt('—',835,mid,13,'#aab7c7');}
     });
+    if(parkingWeek)c.translate(0,-63);
     txt('Évolutions par rapport à la semaine précédente',w/2,h-17,10,'#aab7c7');
     if(!units)txt(monthly?'Mensuel : relevé '+monthly.day+(monthly.complete?'':' — classement incomplet'):'Mensuel : archive indisponible',w/2,h-5,8,'#aab7c7');
     if(rows.some(p=>p.leagueProvisional||p.bestProvisional||p.memberCountProvisional))txt('* Capture de sécurité',w/2,h-5,8,'#aab7c7');
