@@ -746,11 +746,13 @@
     text(totalDelta,left+tw+4+dw/2,36,8,p.delta>0?'#64db91':p.delta<0?'#ff8080':'#a5b4c8');
     const max=Math.max(1,...p.bands.map(b=>b.count)),colors=['#8e1526','#c33930','#d65a24','#dca72d','#91a23b','#258a73','#248aa9','#315caa'];
     [...p.bands].reverse().forEach((b,i)=>{
-      const y=53+i*29,w=Math.max(30,320*b.count/max);g.fillStyle=colors[i];g.beginPath();g.roundRect(180-w/2,y,w,26,3);g.fill();
+      const y=53+i*29,w=320*b.count/max;
+      if(b.count>0){g.fillStyle=colors[i];g.beginPath();g.roundRect(180-w/2,y,w,26,Math.min(3,w/2));g.fill();}
+      const narrow=w<80, ink=narrow?'#e1efff':'#111111';
       text(b.min===b.max?'★ '+b.min:b.min+'-'+b.max,180,y+7,9,'#ffffff');
-      const parts=[['   '+b.count,9,'#111111'],[delta(b.delta),6,color(b.delta)],[b.percent.toFixed(1).replace('.',',')+'%',9,'#111111']];
-      const widths=parts.map(([t,z])=>{g.font='600 '+z+'px Arial';return g.measureText(t).width});let x=180-(widths.reduce((a,b)=>a+b,0)+5)/2;
-      g.save();g.translate(x,y+15);g.scale(.5,.5);g.fillStyle='#111111';g.beginPath();g.arc(6,2.8,2.8,0,Math.PI*2);g.fill();g.fill(new Path2D('M3.3 6 Q6 4.5 8.7 6 L12 9.5 L10 11 L8.5 9.5 L10 15 L6.8 15 L6 11.5 L5.2 15 L2 15 L3.5 9.5 L2 11 L0 9.5 Z'));g.restore();
+      const parts=b.count===0?[['   0',9,ink]]:[['   '+b.count,9,ink],[delta(b.delta),6,narrow?(b.delta>0?'#64db91':b.delta<0?'#ff8080':'#a5b4c8'):color(b.delta)],[b.percent.toFixed(1).replace('.',',')+'%',9,ink]];
+      const widths=parts.map(([t,z])=>{g.font='600 '+z+'px Arial';return g.measureText(t).width});let x=180-(widths.reduce((a,b)=>a+b,0)+(parts.length>1?5:0))/2;
+      g.save();g.translate(x,y+15);g.scale(.5,.5);g.fillStyle=ink;g.beginPath();g.arc(6,2.8,2.8,0,Math.PI*2);g.fill();g.fill(new Path2D('M3.3 6 Q6 4.5 8.7 6 L12 9.5 L10 11 L8.5 9.5 L10 15 L6.8 15 L6 11.5 L5.2 15 L2 15 L3.5 9.5 L2 11 L0 9.5 Z'));g.restore();
       parts.forEach(([t,z,col],j)=>{text(t,x+widths[j]/2,y+19,z,col);x+=widths[j]+(j===0?2:3)});
     });
     text('Évolutions par rapport à la semaine précédente',180,293,8,'#a5b4c8');c.hidden=false;
