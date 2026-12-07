@@ -841,8 +841,8 @@
       if(article.citizens?.complete && article.citizens.pyramid)drawPyramid(article.citizens.pyramid);
       const panels=[];
       if(!$('pyramidCanvas').hidden && !$('territoryCanvas').hidden){
-        const combined=document.createElement('canvas');combined.width=2880;combined.height=1200;
-        const cg=combined.getContext('2d');cg.drawImage($('pyramidCanvas'),0,0);cg.drawImage($('territoryCanvas'),1440,0);
+        const combined=document.createElement('canvas');combined.width=1440;combined.height=600;
+        const cg=combined.getContext('2d');cg.imageSmoothingQuality='high';cg.drawImage($('pyramidCanvas'),0,0,720,600);cg.drawImage($('territoryCanvas'),720,0,720,600);
         panels.push([combined,'Population et situation territoriale']);
       }else{
         if(!$('pyramidCanvas').hidden)panels.push([$('pyramidCanvas'),'Pyramide des niveaux']);
