@@ -153,6 +153,16 @@
     .copy-button {
       margin-top:14px;
     }
+    .edition-picker{max-width:520px;margin:0 auto 18px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:#111a25;text-align:center}
+    .edition-caption{font-size:11px;letter-spacing:1.5px;color:var(--muted)}
+    .edition-nav{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;gap:8px;margin:8px 0 12px}
+    .edition-nav button,.edition-shortcuts button{background:transparent;color:var(--text);border:1px solid var(--line);padding:6px 10px}
+    .edition-nav button{font-size:25px;line-height:1.2}
+    .edition-nav strong{font-size:22px}
+    #weekPeriod{font-size:14px}
+    #weekState{color:var(--muted)}
+    .edition-shortcuts{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+    .edition-shortcuts button{font-size:12px}
   </style>
 </head>
 
@@ -164,7 +174,16 @@
 
   <section class="panel">
     <h2>État-major</h2>
-    <label for="nationalDate">Semaine du lundi (UTC) : </label><input id="nationalDate" type="date">
+    <input id="nationalDate" type="hidden">
+    <div class="edition-picker">
+      <div class="edition-caption">ÉDITION DU JOURNAL</div>
+      <div class="edition-nav">
+        <button type="button" id="weekPrev" aria-label="Semaine précédente">‹</button>
+        <div aria-live="polite"><strong id="weekTitle"></strong><div id="weekPeriod"></div><small id="weekState"></small></div>
+        <button type="button" id="weekNext" aria-label="Semaine suivante">›</button>
+      </div>
+      <div class="edition-shortcuts"><button type="button" id="weekLatest">Dernière semaine terminée</button><button type="button" id="weekCurrent">Semaine en cours</button></div>
+    </div>
     <p><button id="nationalRun">Générer le bandeau</button> <button id="nationalDownload" disabled>Télécharger le PNG</button></p>
     <p><label>Mot de passe de publication : <input id="publishToken" type="password" autocomplete="off"></label> <button id="rankingPreview">Aperçu des classements</button> <button id="articleRun">Générer l’article hebdomadaire</button></p><p id="articleStatus" role="status" class="note"></p><textarea id="articleText" readonly hidden style="width:100%;min-height:240px"></textarea><p><button id="articleCopy" disabled>Copier l’article complet</button></p>
     <p id="nationalStatus" class="note" role="status">En attente.</p>
@@ -381,7 +400,40 @@
   const canvas = $('nationalCanvas');
   const ctx = canvas.getContext('2d');
   const weekInput = $('nationalDate');
-  weekInput.value = getCurrentWeekRange().startISO.slice(0,10);
+  const weekShift=(week,days)=>new Date(Date.parse(week+'T00:00:00Z')+days*86400000).toISOString().slice(0,10);
+  const currentEdition=()=>getCurrentWeekRange().startISO.slice(0,10);
+  const editionBusy=()=>['nationalRun','articleRun','rankingPreview'].some(id=>$(id).dataset.editionBusy==='1');
+  function selectEdition(week,clear=true){
+    if(editionBusy()||week>currentEdition())return;
+    weekInput.value=week;
+    const start=new Date(week+'T00:00:00Z'),end=new Date(weekShift(week,6)+'T00:00:00Z');
+    const thursday=new Date(+start+3*86400000);
+    const number=Math.ceil(((+thursday-Date.UTC(thursday.getUTCFullYear(),0,1))/86400000+1)/7);
+    const fmt=(d,opts)=>d.toLocaleDateString('fr-FR',{timeZone:'UTC',...opts});
+    $('weekTitle').textContent='Semaine '+number;
+    $('weekPeriod').textContent=fmt(start,start.getUTCMonth()===end.getUTCMonth()&&start.getUTCFullYear()===end.getUTCFullYear()?{day:'numeric'}:{day:'numeric',month:'long',...(start.getUTCFullYear()!==end.getUTCFullYear()?{year:'numeric'}:{})})+' au '+fmt(end,{day:'numeric',month:'long',year:'numeric'});
+    const live=week===currentEdition();
+    $('weekState').textContent=live?'Semaine en cours · Aperçu':'Semaine terminée · Archive à consulter';
+    $('weekNext').disabled=live;
+    $('weekPrev').disabled=week<='2026-11-16';
+    $('rankingPreview').disabled=!live;
+    $('articleRun').disabled=live;
+    if(clear){
+      for(const id of ['nationalCanvas','territoryCanvas','pyramidCanvas','unitsCanvas','playersCanvas','articleText'])$(id).hidden=true;
+      $('nationalDownload').disabled=true;$('articleCopy').disabled=true;
+      $('articleStatus').textContent='';$('nationalStatus').textContent='En attente.';$('pyramidStatus').textContent='';
+    }
+  }
+  $('weekPrev').onclick=()=>selectEdition(weekShift(weekInput.value,-7));
+  $('weekNext').onclick=()=>selectEdition(weekShift(weekInput.value,7));
+  $('weekLatest').onclick=()=>selectEdition(weekShift(currentEdition(),-7));
+  $('weekCurrent').onclick=()=>selectEdition(currentEdition());
+  selectEdition(currentEdition(),false);
+  function lockEdition(id,locked){
+    $(id).dataset.editionBusy=locked?'1':'0';
+    for(const key of ['weekPrev','weekNext','weekLatest','weekCurrent'])$(key).disabled=locked;
+    if(!locked)selectEdition(weekInput.value,false);
+  }
   const baseline = {metrics:{weeklyCountryDamages:{value:1620000000,rank:8},countryActivePopulation:{value:221,rank:18},weeklyCountryDamagesPerCitizen:{value:7320000,rank:60}},territory:{coreControlled:11,conquered:1},approximateMetrics:true,assumedCoreControlled:true};
   function compact(n, digits=2) {
     const a=Math.abs(n); const [d,s]=a>=1e9?[1e9,' Md']:a>=1e6?[1e6,' M']:a>=1e3?[1e3,' k']:[1,''];
@@ -468,7 +520,7 @@
     drawTerritory(t);
   }
   $('nationalRun').addEventListener('click',async()=>{
-    $('nationalRun').disabled=true; $('nationalDownload').disabled=true; canvas.hidden=true;$('territoryCanvas').hidden=true;$('pyramidCanvas').hidden=true;
+    lockEdition('nationalRun',true); $('nationalRun').disabled=true; $('nationalDownload').disabled=true; canvas.hidden=true;$('territoryCanvas').hidden=true;$('pyramidCanvas').hidden=true;
     try {
       const week=weekInput.value,date=new Date(week+'T00:00:00Z');
       if(!Number.isFinite(+date)||date.getUTCDay()!==1)throw Error('Choisis un lundi UTC.');
@@ -479,7 +531,7 @@
       const prior=archive.previous||(week==='2026-11-23'?baseline:null);
       await drawNational(data,prior,date);canvas.hidden=false;$('nationalDownload').disabled=false;
       setStatus('nationalStatus',(archive.current?'Archive du dimanche 23 h 58 UTC. Plaques : gouvernement actuel.':'Aperçu provisoire en direct.')+(prior?'':' Archive précédente absente : évolutions non disponibles.')+(prior?.approximateMetrics?' Écarts de dégâts approximatifs ; 11 régions d’origine supposées en semaine 47.':''));
-    }catch(e){setStatus('nationalStatus',e.message,true);}finally{$('nationalRun').disabled=false;}
+    }catch(e){setStatus('nationalStatus',e.message,true);}finally{$('nationalRun').disabled=false;lockEdition('nationalRun',false);}
   });
   $('nationalDownload').addEventListener('click',()=>{canvas.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='journalwe-'+weekInput.value+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');});
 
@@ -786,9 +838,9 @@
     }catch(e){setStatus('pyramidStatus',e.message,true)}finally{button.disabled=false}
   });
   $('rankingPreview').addEventListener('click',async()=>{
-    const buttons=['rankingPreview','articleRun','nationalRun','run','runMu'];
+    const buttons=['rankingPreview','nationalRun','run','runMu'];
     if(buttons.some(id=>$(id).disabled))return;
-    $('rankingPreview').disabled=true;$('articleRun').disabled=true;$('nationalRun').disabled=true;
+    lockEdition('rankingPreview',true);$('rankingPreview').disabled=true;$('articleRun').disabled=true;$('nationalRun').disabled=true;
     $('unitsCanvas').hidden=true;$('playersCanvas').hidden=true;
     try{
       setStatus('articleStatus','Aperçu : récupération des classements en direct…');
@@ -817,11 +869,11 @@
       if(getCurrentWeekRange().start.getTime()!==date.getTime())throw Error('La semaine a changé pendant la lecture.');
       drawRanking($('unitsCanvas'),units,history.previousUnits||[],true,date);drawRanking($('playersCanvas'),players,history.previousPlayers||[],false,date,history.monthly);
       setStatus('articleStatus','Aperçu provisoire — aucune publication ni archive modifiée.'+(historyError?' Historique indisponible.':(!history.previousPlayers?.length?' Historique joueurs absent.':'')+(!history.previousUnits?.length?' Historique UM absent.':'')+(history.approximateMetrics?' Écarts UM approximatifs (semaine 47).':''))+(jobs.some(([p])=>!p.league)?' Certaines ligues sont indisponibles.':'')+profileWarnings(players.concat(units)));
-    }catch(e){setStatus('articleStatus',e.message,true);}finally{$('rankingPreview').disabled=false;$('articleRun').disabled=false;$('nationalRun').disabled=false;}
+    }catch(e){setStatus('articleStatus',e.message,true);}finally{$('rankingPreview').disabled=false;$('articleRun').disabled=false;$('nationalRun').disabled=false;lockEdition('rankingPreview',false);}
   });
   $('articleRun').addEventListener('click',async()=>{
     const button=$('articleRun'),week=weekInput.value,token=$('publishToken').value;
-    button.disabled=true;$('unitsCanvas').hidden=true;$('playersCanvas').hidden=true;$('nationalRun').disabled=true;$('nationalDownload').disabled=true;$('articleCopy').disabled=true;$('articleText').hidden=true;
+    lockEdition('articleRun',true);button.disabled=true;$('unitsCanvas').hidden=true;$('playersCanvas').hidden=true;$('nationalRun').disabled=true;$('nationalDownload').disabled=true;$('articleCopy').disabled=true;$('articleText').hidden=true;
     try{
       if(!token)throw Error('Saisis le mot de passe de publication.');
       setStatus('articleStatus','Lecture des archives finales…');
@@ -857,7 +909,7 @@
       setStatus('pyramidStatus',$('pyramidCanvas').hidden?'Archive citoyens indisponible : pyramide non publiée.':'Pyramide issue de l’archive hebdomadaire.');
       $('articleText').value=lines.join('\n');$('articleText').hidden=false;$('articleCopy').disabled=false;
       setStatus('articleStatus','Article prêt à copier.'+(article.players.some(p=>!p.name&&!p.username)?' Certains pseudonymes sont indisponibles : identifiants abrégés affichés.':'')+(article.players.concat(article.units).some(p=>!p.league||p.leagueProvisional)?' Certaines ligues sont absentes ou provisoires.':'')+profileWarnings(article.players.concat(article.units)));
-    }catch(e){setStatus('articleStatus',e.message,true);}finally{button.disabled=false;$('nationalRun').disabled=false;}
+    }catch(e){setStatus('articleStatus',e.message,true);}finally{button.disabled=false;$('nationalRun').disabled=false;lockEdition('articleRun',false);}
   });
   $('articleCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('articleText').value);setStatus('articleStatus','Article copié.');}catch{setStatus('articleStatus','Copie automatique impossible : sélectionne le texte.',true);}});
 
