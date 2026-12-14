@@ -859,7 +859,8 @@
       setStatus('articleStatus','Aperçu : profils, avatars, polices et ligues…');
       await Promise.allSettled(units.map(async u=>{const r=await fetch("https://api2.warera.io/trpc/muMember.getByMu?input="+encodeURIComponent(JSON.stringify({muId:u.mu})),{signal:AbortSignal.timeout(10000)});if(!r.ok)return;const d=extractApiData(await r.json());if(!Array.isArray(d))return;if(d.every(m=>m?.mu===u.mu&&/^[a-f0-9]{24}$/i.test(m.user)))u.memberCount=new Set(d.map(m=>m.user)).size;const b=d.filter(m=>m.mu===u.mu&&m.user&&Number.isFinite(m.weeklyDamagesCount)&&m.weeklyDamagesCount>0).sort((a,b)=>b.weeklyDamagesCount-a.weeklyDamagesCount||a.user.localeCompare(b.user))[0];if(b)u.best={user:b.user,value:b.weeklyDamagesCount};}));
       await resolveProfiles(players.concat(releve,units.flatMap(u=>u.best?[u.best]:[])),units);
-      await resolvePlayerMuLogos(players.concat(releve),units);
+      await resolvePlayerMuLogos(players,units);
+      await resolvePlayerMuLogos(releve,units);
       await prepareHeaderArt();
       const jobs=[...releve.map(p=>[p,false]),...players.map(p=>[p,false]),...units.map(p=>[p,true])];
       for(let i=0;i<jobs.length;i+=5)await Promise.all(jobs.slice(i,i+5).map(async ([p,u])=>{
