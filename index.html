@@ -184,6 +184,7 @@
       </div>
       <div class="edition-shortcuts"><button type="button" id="weekLatest">Dernière semaine terminée</button><button type="button" id="weekCurrent">Semaine en cours</button></div>
     </div>
+    <p id="editionCorrection" class="note" hidden style="border-left:3px solid #d5a94e;padding:8px 12px"><strong>Note — Semaine 50 :</strong> les classements des combattants et des UM ont été corrigés manuellement à partir d’un relevé effectué après la clôture hebdomadaire, en raison d’un retard d’actualisation des classements mondiaux. Les images corrigées sont utilisées pour cette édition. Les données statistiques originales restent inchangées ; certaines évolutions de la semaine 51 peuvent donc présenter un léger écart.</p>
     <p><button id="nationalRun">Générer le bandeau</button> <button id="nationalDownload" disabled>Télécharger le PNG</button></p>
     <p><label>Mot de passe de publication : <input id="publishToken" type="password" autocomplete="off"></label> <button id="rankingPreview">Aperçu des classements</button> <button id="articleRun">Générer l’article hebdomadaire</button></p><p id="articleStatus" role="status" class="note"></p><textarea id="articleText" readonly hidden style="width:100%;min-height:240px"></textarea><p><button id="articleCopy" disabled>Copier l’article complet</button></p>
     <p id="nationalStatus" class="note" role="status">En attente.</p>
@@ -194,6 +195,8 @@
       <canvas id="pyramidCanvas" width="1440" height="1200" style="width:100%;height:auto" hidden></canvas>
       <canvas id="territoryCanvas" width="1440" height="1200" style="width:100%;height:auto" hidden></canvas>
     </div>
+    <img id="correctedUnits" alt="Classement corrigé des unités militaires" style="width:100%;height:auto;margin-top:12px" hidden>
+    <img id="correctedPlayers" alt="Classement corrigé des combattants" style="width:100%;height:auto;margin-top:12px" hidden>
     <canvas id="unitsCanvas" width="1920" height="970" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
     <canvas id="playersCanvas" width="1440" height="1200" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
   </section>
@@ -400,12 +403,14 @@
   const canvas = $('nationalCanvas');
   const ctx = canvas.getContext('2d');
   const weekInput = $('nationalDate');
+  const correctedS50={unitsCanvas:'https://i.ibb.co/xSnL4tHv/S50-UM-corrige.png',playersCanvas:'https://i.ibb.co/dwdSR5mN/S50-combattants-corrige.png'};
   const weekShift=(week,days)=>new Date(Date.parse(week+'T00:00:00Z')+days*86400000).toISOString().slice(0,10);
   const currentEdition=()=>getCurrentWeekRange().startISO.slice(0,10);
   const editionBusy=()=>['nationalRun','articleRun','rankingPreview'].some(id=>$(id).dataset.editionBusy==='1');
   function selectEdition(week,clear=true){
     if(editionBusy()||week>currentEdition())return;
     weekInput.value=week;
+    $('editionCorrection').hidden=week!=='2026-12-07';
     const start=new Date(week+'T00:00:00Z'),end=new Date(weekShift(week,6)+'T00:00:00Z');
     const thursday=new Date(+start+3*86400000);
     const number=Math.ceil(((+thursday-Date.UTC(thursday.getUTCFullYear(),0,1))/86400000+1)/7);
@@ -419,7 +424,7 @@
     $('rankingPreview').disabled=!live;
     $('articleRun').disabled=live;
     if(clear){
-      for(const id of ['nationalCanvas','territoryCanvas','pyramidCanvas','unitsCanvas','playersCanvas','articleText'])$(id).hidden=true;
+      for(const id of ['nationalCanvas','territoryCanvas','pyramidCanvas','unitsCanvas','playersCanvas','correctedUnits','correctedPlayers','articleText'])$(id).hidden=true;
       $('nationalDownload').disabled=true;$('articleCopy').disabled=true;
       $('articleStatus').textContent='';$('nationalStatus').textContent='En attente.';$('pyramidStatus').textContent='';
     }
@@ -883,8 +888,14 @@
       await resolveProfiles(article.players.concat(article.units.flatMap(u=>u.best?[u.best]:[])),article.units);
       await resolvePlayerMuLogos(article.players,article.units);
       await prepareHeaderArt();
-      drawRanking($('unitsCanvas'),article.units,article.previousUnits||[],true,new Date(week+'T00:00:00Z'));
-      drawRanking($('playersCanvas'),article.players,article.previousPlayers||[],false,new Date(week+'T00:00:00Z'),article.monthly);
+      if(week==='2026-12-07'){
+        $('unitsCanvas').hidden=true;$('playersCanvas').hidden=true;
+        $('correctedUnits').src=correctedS50.unitsCanvas;$('correctedPlayers').src=correctedS50.playersCanvas;
+        $('correctedUnits').hidden=false;$('correctedPlayers').hidden=false;
+      }else{
+        drawRanking($('unitsCanvas'),article.units,article.previousUnits||[],true,new Date(week+'T00:00:00Z'));
+        drawRanking($('playersCanvas'),article.players,article.previousPlayers||[],false,new Date(week+'T00:00:00Z'),article.monthly);
+      }
       await drawNational(article.national,archive.previous||(week==='2026-11-23'?baseline:null),new Date(week+'T00:00:00Z'));
       canvas.hidden=false;$('nationalDownload').disabled=false;
       setStatus('nationalStatus','Archive finale du dimanche 23 h 58 UTC. Plaques : gouvernement actuel.');
@@ -901,6 +912,7 @@
         if(!$('territoryCanvas').hidden)panels.push([$('territoryCanvas'),'Situation territoriale']);
       }
       for(const [target,label] of [[canvas,'État-major'],...panels,[$('unitsCanvas'),'Les unités militaires'],[$('playersCanvas'),'Le temple des combattants']]){
+        if(week==='2026-12-07' && correctedS50[target.id]){images.push(`![${label}](${correctedS50[target.id]})`);continue;}
         setStatus('articleStatus','Hébergement ImgBB : '+label+'…');
         const result=await postToWorker({action:'publishBanner',weekStart:week,token,image:target.toDataURL('image/png').split(',')[1]});
         images.push(`![${label}](${result.url})`);
