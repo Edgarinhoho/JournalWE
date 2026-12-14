@@ -690,7 +690,7 @@
     }
     if(parkingWeek)c.translate(0,63);
     rect(10,61,w-20,25,'#26384d');
-    [[ 'RANG FR',46],[units?'UNITÉ MILITAIRE':'NOM',185],['DÉGÂTS',units?348:310],['RANG MONDE',units?497:424],[units?'LIGUE UM':'LIGUE HEBDO',units?646:525]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));
+    [[ releve?'TOP 5':'RANG FR',46],[units?'UNITÉ MILITAIRE':'NOM',185],['DÉGÂTS',units?348:310],['RANG MONDE',units?497:424],[units?'LIGUE UM':'LIGUE HEBDO',units?646:525]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));
     if(!units)txt('UM',267,74,10,'#c7d4e5');
     if(!units&&!releve)txt('DÉG/MOIS',650,74,10,'#c7d4e5');
     if(units){c.save();c.translate(287,74);c.scale(.65,.65);c.translate(-16,-16);c.fillStyle='#c7d4e5';c.beginPath();c.arc(16,6,4,0,Math.PI*2);c.fill();c.fill(new Path2D('M10 12 Q16 10 22 12 L25 20 L21 21 L20 17 L20 30 H17 L16 22 L15 30 H12 V17 L11 21 L7 20Z'));c.restore();}
@@ -730,9 +730,9 @@
       c.fillText(name,nx,mid,right-nx);c.restore();
     }
     rows.forEach((p,i)=>{const y=87+i*rh,mid=y+rh/2,prior=old.get(p[key]);rect(10,y,w-20,rh-1,i%2?'#19283a':'#142235');
-      txt(releve?p.rankFR:i+1,46,mid,20,['#e9c66c','#d0dae5','#b97658'][i]||'#fff');
+      txt(i+1,46,mid,20,['#e9c66c','#d0dae5','#b97658'][i]||'#fff');
       const previousFR=prior?(prior.rankFR??(previous.findIndex(q=>q[key]===p[key])+1)):null;
-      change(previousFR===null?null:previousFR-(releve?p.rankFR:i+1),46+c.measureText(String(i+1)).width/2+3,mid,false);
+      if(!releve)change(previousFR===null?null:previousFR-(i+1),46+c.measureText(String(i+1)).width/2+3,mid,false);
       const diameter=units?28:24, ax=85+diameter/2;
       if(p.bitmap){
         const im=p.bitmap, side=Math.min(im.width,im.height);
