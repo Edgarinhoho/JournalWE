@@ -573,7 +573,7 @@
     }catch(e){console.warn('Avatar indisponible',e);return null;}
   }
   async function resolveProfiles(players,units){
-    const jobs=[...releve.map(p=>[p,false]),...players.map(p=>[p,false]),...units.map(p=>[p,true])];
+    const jobs=[...players.map(p=>[p,false]),...units.map(p=>[p,true])];
     for(let i=0;i<jobs.length;i+=5)await Promise.all(jobs.slice(i,i+5).map(async ([p,u])=>{
       try{
         if(!u||!p.avatarUrl){
@@ -861,7 +861,7 @@
       await resolveProfiles(players.concat(releve,units.flatMap(u=>u.best?[u.best]:[])),units);
       await resolvePlayerMuLogos(players.concat(releve),units);
       await prepareHeaderArt();
-      const jobs=[...players.map(p=>[p,false]),...units.map(p=>[p,true])];
+      const jobs=[...releve.map(p=>[p,false]),...players.map(p=>[p,false]),...units.map(p=>[p,true])];
       for(let i=0;i<jobs.length;i+=5)await Promise.all(jobs.slice(i,i+5).map(async ([p,u])=>{
         try{const proc=u?'muLeague.getMuLeague':'league.getUserLeague';const input=u?{muId:p.mu}:{userId:p.user};
           const r=await fetch('https://api2.warera.io/trpc/'+proc+'?input='+encodeURIComponent(JSON.stringify(input)),{signal:AbortSignal.timeout(10000)});
