@@ -690,7 +690,7 @@
     }
     if(parkingWeek)c.translate(0,63);
     rect(10,61,w-20,25,'#26384d');
-    const damageX=units?348:releve?365:310, worldX=units?497:releve?488:424, umX=releve?320:267, leagueX=units?646:releve?625:525, leagueBadgeX=releve?600:509, leagueRankX=units?660:releve?653:553;
+    const damageX=units?348:releve?365:310, worldX=units?497:releve?488:424, umX=releve?320:267, leagueX=units?646:releve?625:525, leagueBadgeX=releve?600:509, leagueRankX=units?658:releve?653:553;
     [[releve?'RANG':'RANG FR',46],[units?'UNITÉ MILITAIRE':'NOM',185],['DÉGÂTS',damageX],['RANG MONDE',worldX+(!units&&!releve?9:0)],[units?'LIGUE UM':'LIGUE HEBDO',units?620:leagueX-(!releve?5:0)]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));
     if(releve)txt('NIVEAU',280,74,10,'#c7d4e5');
     if(!units)txt('UM',umX,74,10,'#c7d4e5');
