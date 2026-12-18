@@ -972,8 +972,7 @@
   }
   const monthInput=$('monthlyMonth'),monthlyToken=$('monthlyToken');
   const currentMonth=()=>new Date().toISOString().slice(0,7);
-  const previousMonth=()=>new Date(Date.parse(currentMonth()+'-01T00:00:00Z')-86400000).toISOString().slice(0,7);
-  monthInput.max=currentMonth(); monthInput.value=previousMonth();
+  monthInput.max=currentMonth(); monthInput.value=currentMonth();
   monthlyToken.value=publishTokenInput.value;
   monthlyToken.addEventListener('input',()=>{publishTokenInput.value=monthlyToken.value;publishTokenInput.dispatchEvent(new Event('input'));});
   publishTokenInput.addEventListener('input',()=>{monthlyToken.value=publishTokenInput.value;});
