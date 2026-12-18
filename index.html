@@ -739,13 +739,13 @@
       txt(i+1,46,mid,20,['#e9c66c','#d0dae5','#b97658'][i]||'#fff');
       const previousFR=prior?(prior.rankFR??(previous.findIndex(q=>q[key]===p[key])+1)):null;
       if(!releve)change(previousFR===null?null:previousFR-(i+1),46+c.measureText(String(i+1)).width/2+3,mid,false);
-      const diameter=units?30:24, ax=85+diameter/2;
+      const diameter=units?30:24, avatarLeft=units?81:85, ax=avatarLeft+diameter/2;
       if(p.bitmap){
         const im=p.bitmap, side=Math.min(im.width,im.height);
         c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";c.beginPath();c.arc(ax,mid,diameter/2,0,Math.PI*2);c.clip();
         c.drawImage(im,(im.width-side)/2,(im.height-side)/2,side,side,ax-diameter/2,mid-diameter/2,diameter,diameter);c.restore();
       }
-      const name=p.name||p.username||('ID '+String(p[key]).slice(-8)), nx=85+diameter+7;
+      const name=p.name||p.username||('ID '+String(p[key]).slice(-8)), nx=avatarLeft+diameter+7;
       paintName(p,nx,mid,units?254:252);
       if(releve)txt(Number.isInteger(p.playerLevel)?p.playerLevel:'—',280,mid,14,Number.isInteger(p.playerLevel)?'#fff':'#aab7c7');
       if(units){const n=p.memberCount,valid=Number.isInteger(n)&&n>=0;txt(valid?String(n)+(p.memberCountProvisional?'*':''):'—',281,mid,13,valid?'#fff':'#aab7c7');change(valid&&Number.isInteger(prior?.memberCount)?n-prior.memberCount:null,281+c.measureText(valid?String(n)+(p.memberCountProvisional?'*':''):'—').width/2+3,mid,false);}
