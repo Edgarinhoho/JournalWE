@@ -834,7 +834,7 @@
       if(monthlyBoard){if(p.muName)txt(p.muName,369,mid,13,'#fff','left',true,116);else if(!p.muBitmap)txt('—',413,mid,12,'#aab7c7');}
       const damageText=millions(p.value)+(monthlyBoard&&p.approximate?'*':''), rankText='#'+p.rank;
       txt(damageText,damageX,mid,15,monthlyBoard&&i===0?'#e9c66c':'#fff','center',true,monthlyBoard?100:Infinity);if(!monthlyBoard)change(prior? p.value-prior.value:null,damageX+c.measureText(damageText).width/2+5,mid,true);
-      if(monthlyBoard){(p.trophies||[]).slice(0,3).forEach((n,j)=>{if(Number.isInteger(n)&&n>0)paintMonthlyTrophy(613+j*37,mid,n,j);});return;}
+      if(monthlyBoard){(p.trophies||[]).slice(0,3).forEach((n,j)=>{if(Number.isInteger(n)&&n>0)paintMonthlyTrophy(618+j*32,mid,n,j);});return;}
       txt(rankText,worldX,mid,15);change(prior&&Number.isFinite(prior.rank)?prior.rank-p.rank:null,worldX+c.measureText(rankText).width/2+5,mid,false);
       const l=p.league;
       if(l){const d=l.division, label=units?(d===15?'♛ ':d>=9?'♦ ':'» ')+(divisions[d]||'—'):'✦ Niv.'+l.levelAvg;
