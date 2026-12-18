@@ -690,8 +690,8 @@
     });
     const half=(key,size)=>max(entries.map(e=>measure(e[key],size)/2),measure('—',size)/2);
     const right=(key,size,deltaKey,space)=>max(entries.map(e=>measure(e[key],size)/2+space+measure(e[deltaKey],10,false)),measure('—',size)/2+space+measure('—',10,false));
-    const rankX=37, rankEnd=rankX+right('rank',20,'rankDelta',3);
-    const unitLeft=rankEnd+gap-4, unitNameEnd=unitLeft+173;
+    const rankX=33, rankEnd=rankX+right('rank',20,'rankDelta',3);
+    const unitLeft=rankEnd+gap-8, unitNameEnd=unitLeft+173;
     const membersX=unitNameEnd+gap+half('members',13), membersEnd=membersX+right('members',13,'membersDelta',3);
     const damageX=membersEnd+gap+half('damage',15), damageEnd=damageX+right('damage',15,'damageDelta',5);
     const worldX=damageEnd+gap+half('world',15), worldEnd=worldX+right('world',15,'worldDelta',5);
