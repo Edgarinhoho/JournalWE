@@ -698,8 +698,8 @@
     const leagueIcon=worldEnd+gap+max(['♛','♦','»'].map(v=>measure(v,11)/2));
     const leagueName=leagueIcon+7, leagueNameWidth=max(entries.map(e=>measure(e.league,11)),measure('Platinum III',11));
     const leagueRank=leagueName+leagueNameWidth+4, leagueEnd=leagueRank+max(entries.map(e=>measure(e.leagueRank,12)),measure('—',12));
-    const bestLeft=leagueEnd+gap,bestName=bestLeft+31,bestNameEnd=bestName+108;
-    const bestDamage=bestNameEnd+10+half('best',13), bestEnd=bestDamage+half('best',13);
+    const bestLeft=leagueEnd+gap,bestName=bestLeft+31,bestNameEnd=bestName+114;
+    const bestDamage=bestNameEnd+4+half('best',13), bestEnd=bestDamage+half('best',13);
     return {rankX,unitLeft,unitNameEnd,membersX,damageX,worldX,leagueIcon,leagueName,leagueRank,leagueHeader:leagueName+leagueNameWidth/2,bestLeft,bestName,bestNameEnd,bestDamage,bestHeader:(bestLeft+bestEnd)/2,width:Math.ceil(bestEnd+16)};
   }
   function drawRanking(target, rows, previous, units, date, monthly=null, releve=false){
