@@ -803,7 +803,7 @@
       txt(i+1,units?grid.rankX:46,mid,20,['#e9c66c','#d0dae5','#b97658'][i]||'#fff');
       const previousFR=prior?(prior.rankFR??(previous.findIndex(q=>q[key]===p[key])+1)):null;
       if(!releve&&!monthlyBoard)change(previousFR===null?null:previousFR-(i+1),(units?grid.rankX:46)+c.measureText(String(i+1)).width/2+3,mid,false);
-      const diameter=units?30:24, avatarLeft=units?grid.unitLeft:85, ax=avatarLeft+diameter/2;
+      const diameter=units?30:monthlyBoard?26:24, avatarLeft=units?grid.unitLeft:85, ax=avatarLeft+diameter/2;
       if(p.bitmap){
         const im=p.bitmap, side=Math.min(im.width,im.height);
         c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";c.beginPath();c.arc(ax,mid,diameter/2,0,Math.PI*2);c.clip();
@@ -813,8 +813,8 @@
       paintName(p,nx,mid,monthlyBoard?324:units?grid.unitNameEnd:252);
       if(releve)txt(Number.isInteger(p.playerLevel)?p.playerLevel:'—',280,mid,14,Number.isInteger(p.playerLevel)?'#fff':'#aab7c7');
       if(units){const n=p.memberCount,valid=Number.isInteger(n)&&n>=0;txt(valid?String(n)+(p.memberCountProvisional?'*':''):'—',grid.membersX,mid,13,valid?'#fff':'#aab7c7');change(valid&&Number.isInteger(prior?.memberCount)?n-prior.memberCount:null,grid.membersX+c.measureText(valid?String(n)+(p.memberCountProvisional?'*':''):'—').width/2+3,mid,false);}
-      if(!units&&p.muBitmap){const im=p.muBitmap,scale=20/Math.max(im.width,im.height);c.drawImage(im,umX-im.width*scale/2,mid-im.height*scale/2,im.width*scale,im.height*scale);}
-      if(monthlyBoard){if(p.muName)txt(p.muName,355,mid,13,'#fff','left',true,130);else if(!p.muBitmap)txt('—',409,mid,12,'#aab7c7');}
+      if(!units&&p.muBitmap){const im=p.muBitmap,scale=(monthlyBoard?26:20)/Math.max(im.width,im.height);c.drawImage(im,umX-im.width*scale/2,mid-im.height*scale/2,im.width*scale,im.height*scale);}
+      if(monthlyBoard){if(p.muName)txt(p.muName,359,mid,13,'#fff','left',true,126);else if(!p.muBitmap)txt('—',409,mid,12,'#aab7c7');}
       const damageText=millions(p.value)+(monthlyBoard&&p.approximate?'*':''), rankText='#'+p.rank;
       txt(damageText,damageX,mid,15,monthlyBoard&&i===0?'#e9c66c':'#fff','center',true,monthlyBoard?100:Infinity);if(!monthlyBoard)change(prior? p.value-prior.value:null,damageX+c.measureText(damageText).width/2+5,mid,true);
       if(monthlyBoard){(p.trophies||[]).slice(0,3).forEach((n,j)=>{if(Number.isInteger(n)&&n>0)paintMonthlyTrophy(613+j*37,mid,n,['#e9c66c','#d0dae5','#b97658'][j]);});return;}
