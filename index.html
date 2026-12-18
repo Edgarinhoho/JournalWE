@@ -187,7 +187,7 @@
     </div>
     <p id="editionCorrection" class="note" hidden style="border-left:3px solid #d5a94e;padding:8px 12px"><strong>Note — Semaine 50 :</strong> les classements des combattants et des UM ont été corrigés manuellement à partir d’un relevé effectué après la clôture hebdomadaire, en raison d’un retard d’actualisation des classements mondiaux. Les images corrigées sont utilisées pour cette édition. Les données statistiques originales restent inchangées ; certaines évolutions de la semaine 51 peuvent donc présenter un léger écart.</p>
     <p><button id="nationalRun">Générer le bandeau</button> <button id="nationalDownload" disabled>Télécharger le PNG</button></p>
-    <p><label>Mot de passe de publication : <input id="publishToken" type="password" autocomplete="off"></label> <button id="rankingPreview">Aperçu des classements</button> <button id="monthlyPreview">Aperçu Top 30 mensuel</button> <button id="articleRun">Générer l’article hebdomadaire</button></p><p id="articleStatus" role="status" class="note"></p><textarea id="articleText" readonly hidden style="width:100%;min-height:240px"></textarea><p><button id="articleCopy" disabled>Copier l’article complet</button></p>
+    <p><label>Mot de passe de publication : <input id="publishToken" type="password" autocomplete="off"></label> <button id="rankingPreview">Aperçu des classements</button> <button id="articleRun">Générer l’article hebdomadaire</button></p><p id="articleStatus" role="status" class="note"></p><textarea id="articleText" readonly hidden style="width:100%;min-height:240px"></textarea><p><button id="articleCopy" disabled>Copier l’article complet</button></p>
     <p id="nationalStatus" class="note" role="status">En attente.</p>
     <canvas id="nationalCanvas" width="1440" height="600" style="width:100%;height:auto;border-radius:8px" hidden></canvas>
 
@@ -201,6 +201,15 @@
     <canvas id="unitsCanvas" width="1718" height="970" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
     <canvas id="playersCanvas" width="1440" height="1200" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
     <canvas id="releveCanvas" width="1440" height="572" style="width:100%;height:auto;margin-top:12px;order:3" hidden></canvas>
+  </section>
+
+  <section class="panel" id="monthlyEdition">
+    <h2>Les combattants du mois — Top 30</h2>
+    <p><label>Mot de passe de publication : <input id="monthlyToken" type="password" autocomplete="off"></label></p>
+    <p><label>Mois : <input id="monthlyMonth" type="month"></label> <button id="monthlyCurrent">Mois en cours</button> <button id="monthlyPreview">Aperçu Top 30 mensuel</button> <button id="monthlyPublish">Générer l’article mensuel</button></p>
+    <p id="monthlyStatus" role="status" class="note"></p>
+    <textarea id="monthlyArticleText" readonly hidden style="width:100%;min-height:100px"></textarea>
+    <p><button id="monthlyCopy" disabled>Copier l’article mensuel</button></p>
     <canvas id="monthlyCanvas" width="1440" height="2152" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
     <p id="monthlyDownloadWrap" hidden><button id="monthlyDownload">Télécharger le Top 30 mensuel (PNG)</button></p>
     
@@ -411,7 +420,7 @@
   const correctedS50={unitsCanvas:'https://i.ibb.co/xSnL4tHv/S50-UM-corrige.png',playersCanvas:'https://i.ibb.co/dwdSR5mN/S50-combattants-corrige.png'};
   const weekShift=(week,days)=>new Date(Date.parse(week+'T00:00:00Z')+days*86400000).toISOString().slice(0,10);
   const currentEdition=()=>getCurrentWeekRange().startISO.slice(0,10);
-  const editionBusy=()=>['nationalRun','articleRun','rankingPreview','monthlyPreview'].some(id=>$(id).dataset.editionBusy==='1');
+  const editionBusy=()=>['nationalRun','articleRun','rankingPreview','monthlyPreview','monthlyPublish'].some(id=>$(id).dataset.editionBusy==='1');
   function selectEdition(week,clear=true){
     if(editionBusy()||week>currentEdition())return;
     weekInput.value=week;
@@ -429,7 +438,7 @@
     $('rankingPreview').disabled=!live;
     $('articleRun').disabled=live;
     if(clear){
-      for(const id of ['nationalCanvas','territoryCanvas','pyramidCanvas','unitsCanvas','playersCanvas','releveCanvas','monthlyCanvas','monthlyDownloadWrap','correctedUnits','correctedPlayers','articleText'])$(id).hidden=true;
+      for(const id of ['nationalCanvas','territoryCanvas','pyramidCanvas','unitsCanvas','playersCanvas','releveCanvas','correctedUnits','correctedPlayers','articleText'])$(id).hidden=true;
       $('nationalDownload').disabled=true;$('articleCopy').disabled=true;
       $('articleStatus').textContent='';$('nationalStatus').textContent='En attente.';$('pyramidStatus').textContent='';
     }
@@ -441,7 +450,7 @@
   selectEdition(currentEdition(),false);
   function lockEdition(id,locked){
     $(id).dataset.editionBusy=locked?'1':'0';
-    for(const key of ['weekPrev','weekNext','weekLatest','weekCurrent','monthlyPreview'])$(key).disabled=locked;
+    for(const key of ['weekPrev','weekNext','weekLatest','weekCurrent','monthlyPreview','monthlyPublish','monthlyCurrent','monthlyMonth'])$(key).disabled=locked;
     if(!locked)selectEdition(weekInput.value,false);
   }
   const baseline = {metrics:{weeklyCountryDamages:{value:1620000000,rank:8},countryActivePopulation:{value:221,rank:18},weeklyCountryDamagesPerCitizen:{value:7320000,rank:60}},territory:{coreControlled:11,conquered:1},approximateMetrics:true,assumedCoreControlled:true};
@@ -947,37 +956,65 @@
       setStatus('articleStatus','Aperçu provisoire — aucune publication ni archive modifiée.'+(releveError?' La Relève : '+releveError:'')+(historyError?' Historique indisponible.':(!history.previousPlayers?.length?' Historique joueurs absent.':'')+(!history.previousUnits?.length?' Historique UM absent.':'')+(history.approximateMetrics?' Écarts UM approximatifs (semaine 47).':''))+(jobs.some(([p])=>!p.league)?' Certaines ligues sont indisponibles.':'')+profileWarnings(players.concat(units)));
     }catch(e){setStatus('articleStatus',e.message,true);}finally{$('rankingPreview').disabled=false;$('articleRun').disabled=false;$('nationalRun').disabled=false;lockEdition('rankingPreview',false);}
   });
-  async function renderMonthlyTop30(data,week,units=[]){
+  async function renderMonthlyTop30(data,units=[]){
     if(!data||!Array.isArray(data.rows)||data.rows.length!==30)throw Error('Top 30 mensuel incomplet.');
     const rows=data.rows.map(p=>({...p,name:p.username||p.name}));
     await resolveProfiles(rows,[]);
     rows.forEach((p,i)=>{if(data.rows[i].username)p.name=p.username=data.rows[i].username;});
     await resolvePlayerMuLogos(rows,units);
     await prepareHeaderArt();
-    drawRanking($('monthlyCanvas'),rows,[],false,new Date(week+'T00:00:00Z'),null,false,data);
+    drawRanking($('monthlyCanvas'),rows,[],false,new Date(data.month+'-01T00:00:00Z'),null,false,data);
     $('monthlyDownloadWrap').hidden=false;
     $('monthlyDownload').dataset.month=data.month;
     return profileWarnings(rows);
   }
-  $('monthlyPreview').addEventListener('click',async()=>{
-    if(editionBusy())return;
-    const week=weekInput.value,other=['rankingPreview','articleRun','nationalRun'],states=other.map(id=>$(id).disabled);
-    lockEdition('monthlyPreview',true);
-    other.forEach(id=>$(id).disabled=true);
+  const monthInput=$('monthlyMonth'),monthlyToken=$('monthlyToken');
+  const currentMonth=()=>new Date().toISOString().slice(0,7);
+  const previousMonth=()=>new Date(Date.parse(currentMonth()+'-01T00:00:00Z')-86400000).toISOString().slice(0,7);
+  monthInput.max=currentMonth(); monthInput.value=previousMonth();
+  monthlyToken.value=publishTokenInput.value;
+  monthlyToken.addEventListener('input',()=>{publishTokenInput.value=monthlyToken.value;publishTokenInput.dispatchEvent(new Event('input'));});
+  publishTokenInput.addEventListener('input',()=>{monthlyToken.value=publishTokenInput.value;});
+  function resetMonthly(){
     $('monthlyCanvas').hidden=true;$('monthlyDownloadWrap').hidden=true;
+    $('monthlyArticleText').hidden=true;$('monthlyCopy').disabled=true;
+    setStatus('monthlyStatus','');
+  }
+  monthInput.addEventListener('change',resetMonthly);
+  $('monthlyCurrent').addEventListener('click',()=>{monthInput.max=currentMonth();monthInput.value=currentMonth();resetMonthly();});
+  async function runMonthly(publish){
+    if(editionBusy())return;
+    const month=monthInput.value,token=monthlyToken.value;
+    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||month>currentMonth()){setStatus('monthlyStatus','Choisis un mois valide.',true);return;}
+    if(publish&&month>=currentMonth()){setStatus('monthlyStatus','Le classement sera publiable le 1er du mois suivant, dès que le relevé final sera disponible.',true);return;}
+    if(publish&&!token){setStatus('monthlyStatus','Saisis le mot de passe de publication.',true);return;}
+    const id=publish?'monthlyPublish':'monthlyPreview',other=['rankingPreview','articleRun','nationalRun'],states=other.map(id=>$(id).disabled);
+    lockEdition(id,true);
+    other.forEach(id=>$(id).disabled=true);
+    resetMonthly();
     try{
-      setStatus('articleStatus','Lecture du dernier classement mensuel disponible…');
-      const data=await postToWorker({action:'monthlyTop30',weekStart:week});
-      setStatus('articleStatus','Top 30 mensuel : profils, avatars et logos…');
-      const warnings=await renderMonthlyTop30(data,week);
-      setStatus('articleStatus',(data.final?'Archive mensuelle définitive.':'Aperçu mensuel provisoire – aucune publication.')+warnings);
-    }catch(e){setStatus('articleStatus',e.message,true);}
-    finally{other.forEach((id,i)=>$(id).disabled=states[i]);lockEdition('monthlyPreview',false);}
-  });
+      setStatus('monthlyStatus','Lecture du classement mensuel…');
+      const data=await postToWorker({action:'monthlyTop30',month});
+      if(publish&&!data.final)throw Error('Le relevé définitif du mois n’est pas encore disponible. Réessaie plus tard.');
+      setStatus('monthlyStatus','Top 30 mensuel : profils, avatars et logos…');
+      const warnings=await renderMonthlyTop30(data);
+      if(publish){
+        setStatus('monthlyStatus','Hébergement ImgBB du Top 30…');
+        const result=await postToWorker({action:'publishMonthlyBanner',month,token,image:$('monthlyCanvas').toDataURL('image/png').split(',')[1]});
+        $('monthlyArticleText').value='![Les combattants du mois – Top 30]('+result.url+')';
+        $('monthlyArticleText').hidden=false;$('monthlyCopy').disabled=false;
+        setStatus('monthlyStatus','Article mensuel prêt à copier.'+warnings);
+      }else setStatus('monthlyStatus',(data.final?'Archive mensuelle définitive.':'Aperçu mensuel provisoire – aucune publication.')+warnings);
+    }catch(e){setStatus('monthlyStatus',e.message,true);}
+    finally{other.forEach((id,i)=>$(id).disabled=states[i]);lockEdition(id,false);}
+  }
+  $('monthlyPreview').addEventListener('click',()=>runMonthly(false));
+  $('monthlyPublish').addEventListener('click',()=>runMonthly(true));
+  $('monthlyCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('monthlyArticleText').value);setStatus('monthlyStatus','Article mensuel copié.');}catch{setStatus('monthlyStatus','Copie automatique impossible : sélectionne le texte.',true);}});
   $('monthlyDownload').addEventListener('click',()=>{$('monthlyCanvas').toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='JournalWE-Top30-'+$('monthlyDownload').dataset.month+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');});
   $('articleRun').addEventListener('click',async()=>{
     const button=$('articleRun'),week=weekInput.value,token=$('publishToken').value;
-    lockEdition('articleRun',true);button.disabled=true;$('unitsCanvas').hidden=true;$('playersCanvas').hidden=true;$('monthlyCanvas').hidden=true;$('monthlyDownloadWrap').hidden=true;$('nationalRun').disabled=true;$('nationalDownload').disabled=true;$('articleCopy').disabled=true;$('articleText').hidden=true;
+    lockEdition('articleRun',true);button.disabled=true;$('unitsCanvas').hidden=true;$('playersCanvas').hidden=true;$('nationalRun').disabled=true;$('nationalDownload').disabled=true;$('articleCopy').disabled=true;$('articleText').hidden=true;
     try{
       if(!token)throw Error('Saisis le mot de passe de publication.');
       setStatus('articleStatus','Lecture des archives finales…');
@@ -995,9 +1032,6 @@
         drawRanking($('unitsCanvas'),article.units,article.previousUnits||[],true,new Date(week+'T00:00:00Z'));
         drawRanking($('playersCanvas'),article.players,article.previousPlayers||[],false,new Date(week+'T00:00:00Z'),article.monthly);
       }
-      const firstMonday=new Date(Date.parse(week+'T00:00:00Z')+7*86400000).getUTCDate()<=7;
-      let monthlyNotice='';
-      if(firstMonday){if(article.monthlyTop30?.final){setStatus('articleStatus','Préparation du Top 30 mensuel…');monthlyNotice=await renderMonthlyTop30(article.monthlyTop30,week,article.units);}else monthlyNotice=' Top 30 mensuel non publié : archive définitive indisponible.';}
       await drawNational(article.national,archive.previous||(week==='2026-11-23'?baseline:null),new Date(week+'T00:00:00Z'));
       canvas.hidden=false;$('nationalDownload').disabled=false;
       setStatus('nationalStatus','Archive finale du dimanche 23 h 58 UTC. Plaques : gouvernement actuel.');
@@ -1013,7 +1047,7 @@
         if(!$('pyramidCanvas').hidden)panels.push([$('pyramidCanvas'),'Pyramide des niveaux']);
         if(!$('territoryCanvas').hidden)panels.push([$('territoryCanvas'),'Situation territoriale']);
       }
-      for(const [target,label] of [[canvas,'État-major'],...panels,[$('unitsCanvas'),'Les unités militaires'],[$('playersCanvas'),'Le temple des combattants'],...(!$('monthlyCanvas').hidden?[[$('monthlyCanvas'),'Les combattants du mois – Top 30']]:[])]){
+      for(const [target,label] of [[canvas,'État-major'],...panels,[$('unitsCanvas'),'Les unités militaires'],[$('playersCanvas'),'Le temple des combattants']]){
         if(week==='2026-12-07' && correctedS50[target.id]){images.push(`![${label}](${correctedS50[target.id]})`);continue;}
         setStatus('articleStatus','Hébergement ImgBB : '+label+'…');
         const result=await postToWorker({action:'publishBanner',weekStart:week,token,image:target.toDataURL('image/png').split(',')[1]});
@@ -1022,7 +1056,7 @@
       const lines=images.join('\n\n').split('\n');
       setStatus('pyramidStatus',$('pyramidCanvas').hidden?'Archive citoyens indisponible : pyramide non publiée.':'Pyramide issue de l’archive hebdomadaire.');
       $('articleText').value=lines.join('\n');$('articleText').hidden=false;$('articleCopy').disabled=false;
-      setStatus('articleStatus','Article prêt à copier.'+(article.players.some(p=>!p.name&&!p.username)?' Certains pseudonymes sont indisponibles : identifiants abrégés affichés.':'')+(article.players.concat(article.units).some(p=>!p.league||p.leagueProvisional)?' Certaines ligues sont absentes ou provisoires.':'')+profileWarnings(article.players.concat(article.units))+monthlyNotice);
+      setStatus('articleStatus','Article prêt à copier.'+(article.players.some(p=>!p.name&&!p.username)?' Certains pseudonymes sont indisponibles : identifiants abrégés affichés.':'')+(article.players.concat(article.units).some(p=>!p.league||p.leagueProvisional)?' Certaines ligues sont absentes ou provisoires.':'')+profileWarnings(article.players.concat(article.units)));
     }catch(e){setStatus('articleStatus',e.message,true);}finally{button.disabled=false;$('nationalRun').disabled=false;lockEdition('articleRun',false);}
   });
   $('articleCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('articleText').value);setStatus('articleStatus','Article copié.');}catch{setStatus('articleStatus','Copie automatique impossible : sélectionne le texte.',true);}});
