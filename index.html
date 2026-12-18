@@ -725,7 +725,7 @@
     c.restore();
     const line=c.createLinearGradient(w/2-115,0,w/2+115,0);line.addColorStop(0,'rgba(36,88,188,0)');line.addColorStop(.25,'#2458bc');line.addColorStop(.5,'#e8e9eb');line.addColorStop(.75,'#e3444d');line.addColorStop(1,'rgba(227,68,77,0)');rect(w/2-115,39,230,1.5,line);
     const end=new Date(+date+6*86400000), th=new Date(+date+3*86400000), week=Math.ceil(((th-Date.UTC(th.getUTCFullYear(),0,1))/86400000+1)/7);
-    txt((releve?'TOP 5,5 — ':!units?'TOP 15 — ':'')+weekLabel(date),w/2,49,10,'#bac8da');
+    txt((releve?'TOP 5,5 — ':units?'TOP 10 — ':'TOP 15 — ')+weekLabel(date),w/2,49,10,'#bac8da');
     }
     if(parkingWeek)c.translate(0,63);
     rect(10,61,w-20,25,'#26384d');
