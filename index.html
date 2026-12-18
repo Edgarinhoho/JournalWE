@@ -204,14 +204,14 @@
   </section>
 
   <section class="panel" id="monthlyEdition">
-    <h2>Les combattants du mois — Top 30</h2>
+    <h2>Les combattants du mois — Top 50</h2>
     <p><label>Mot de passe de publication : <input id="monthlyToken" type="password" autocomplete="off"></label></p>
-    <p><label>Mois : <input id="monthlyMonth" type="month"></label> <button id="monthlyCurrent">Mois en cours</button> <button id="monthlyPreview">Aperçu Top 30 mensuel</button> <button id="monthlyPublish">Générer l’article mensuel</button></p>
+    <p><label>Mois : <input id="monthlyMonth" type="month"></label> <button id="monthlyCurrent">Mois en cours</button> <button id="monthlyPreview">Aperçu Top 50 mensuel</button> <button id="monthlyPublish">Générer l’article mensuel</button></p>
     <p id="monthlyStatus" role="status" class="note"></p>
     <textarea id="monthlyArticleText" readonly hidden style="width:100%;min-height:100px"></textarea>
     <p><button id="monthlyCopy" disabled>Copier l’article mensuel</button></p>
-    <canvas id="monthlyCanvas" width="1440" height="2152" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
-    <p id="monthlyDownloadWrap" hidden><button id="monthlyDownload">Télécharger le Top 30 mensuel (PNG)</button></p>
+    <canvas id="monthlyCanvas" width="1440" height="3432" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
+    <p id="monthlyDownloadWrap" hidden><button id="monthlyDownload">Télécharger le Top 50 mensuel (PNG)</button></p>
     
   </section>
 
@@ -741,7 +741,7 @@
     c.restore();
     const line=c.createLinearGradient(w/2-115,0,w/2+115,0);line.addColorStop(0,'rgba(36,88,188,0)');line.addColorStop(.25,'#2458bc');line.addColorStop(.5,'#e8e9eb');line.addColorStop(.75,'#e3444d');line.addColorStop(1,'rgba(227,68,77,0)');rect(w/2-115,39,230,1.5,line);
     const end=new Date(+date+6*86400000), th=new Date(+date+3*86400000), week=Math.ceil(((th-Date.UTC(th.getUTCFullYear(),0,1))/86400000+1)/7);
-    txt(monthlyBoard?'TOP 30 – '+new Date(monthlyBoard.month+'-01T00:00:00Z').toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'}).toUpperCase():(releve?'TOP 5,5 (≤40) – ':units?'TOP 10 – ':'TOP 15 – ')+weekLabel(date).replace(/ — /g,' – '),w/2,49,10,'#bac8da');
+    txt(monthlyBoard?'TOP 50 – '+new Date(monthlyBoard.month+'-01T00:00:00Z').toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'}).toUpperCase():(releve?'TOP 5,5 (≤40) – ':units?'TOP 10 – ':'TOP 15 – ')+weekLabel(date).replace(/ — /g,' – '),w/2,49,10,'#bac8da');
     }
     if(parkingWeek)c.translate(0,63);
     rect(10,61,w-20,25,'#26384d');
@@ -958,8 +958,8 @@
       setStatus('articleStatus','Aperçu provisoire — aucune publication ni archive modifiée.'+(releveError?' La Relève : '+releveError:'')+(historyError?' Historique indisponible.':(!history.previousPlayers?.length?' Historique joueurs absent.':'')+(!history.previousUnits?.length?' Historique UM absent.':'')+(history.approximateMetrics?' Écarts UM approximatifs (semaine 47).':''))+(jobs.some(([p])=>!p.league)?' Certaines ligues sont indisponibles.':'')+profileWarnings(players.concat(units)));
     }catch(e){setStatus('articleStatus',e.message,true);}finally{$('rankingPreview').disabled=false;$('articleRun').disabled=false;$('nationalRun').disabled=false;lockEdition('rankingPreview',false);}
   });
-  async function renderMonthlyTop30(data,units=[]){
-    if(!data||!Array.isArray(data.rows)||data.rows.length!==30)throw Error('Top 30 mensuel incomplet.');
+  async function renderMonthlyTop50(data,units=[]){
+    if(!data||!Array.isArray(data.rows)||data.rows.length!==50)throw Error('Top 50 mensuel incomplet.');
     const rows=data.rows.map(p=>({...p,name:p.username||p.name}));
     await resolveProfiles(rows,[]);
     rows.forEach((p,i)=>{if(data.rows[i].username)p.name=p.username=data.rows[i].username;});
@@ -996,14 +996,14 @@
     resetMonthly();
     try{
       setStatus('monthlyStatus','Lecture du classement mensuel…');
-      const data=await postToWorker({action:'monthlyTop30',month});
+      const data=await postToWorker({action:'monthlyTop50',month});
       if(publish&&!data.final)throw Error('Le relevé définitif du mois n’est pas encore disponible. Réessaie plus tard.');
-      setStatus('monthlyStatus','Top 30 mensuel : profils, avatars et logos…');
-      const warnings=await renderMonthlyTop30(data);
+      setStatus('monthlyStatus','Top 50 mensuel : profils, avatars et logos…');
+      const warnings=await renderMonthlyTop50(data);
       if(publish){
-        setStatus('monthlyStatus','Hébergement ImgBB du Top 30…');
+        setStatus('monthlyStatus','Hébergement ImgBB du Top 50…');
         const result=await postToWorker({action:'publishMonthlyBanner',month,token,image:$('monthlyCanvas').toDataURL('image/png').split(',')[1]});
-        $('monthlyArticleText').value='![Les combattants du mois – Top 30]('+result.url+')';
+        $('monthlyArticleText').value='![Les combattants du mois – Top 50]('+result.url+')';
         $('monthlyArticleText').hidden=false;$('monthlyCopy').disabled=false;
         setStatus('monthlyStatus','Article mensuel prêt à copier.'+warnings);
       }else setStatus('monthlyStatus',(data.final?'Archive mensuelle définitive.':'Aperçu mensuel provisoire – aucune publication.')+warnings);
@@ -1013,7 +1013,7 @@
   $('monthlyPreview').addEventListener('click',()=>runMonthly(false));
   $('monthlyPublish').addEventListener('click',()=>runMonthly(true));
   $('monthlyCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('monthlyArticleText').value);setStatus('monthlyStatus','Article mensuel copié.');}catch{setStatus('monthlyStatus','Copie automatique impossible : sélectionne le texte.',true);}});
-  $('monthlyDownload').addEventListener('click',()=>{$('monthlyCanvas').toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='JournalWE-Top30-'+$('monthlyDownload').dataset.month+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');});
+  $('monthlyDownload').addEventListener('click',()=>{$('monthlyCanvas').toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='JournalWE-Top50-'+$('monthlyDownload').dataset.month+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');});
   $('articleRun').addEventListener('click',async()=>{
     const button=$('articleRun'),week=weekInput.value,token=$('publishToken').value;
     lockEdition('articleRun',true);button.disabled=true;$('unitsCanvas').hidden=true;$('playersCanvas').hidden=true;$('nationalRun').disabled=true;$('nationalDownload').disabled=true;$('articleCopy').disabled=true;$('articleText').hidden=true;
