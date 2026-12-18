@@ -671,7 +671,7 @@
   function layoutUnitRanking(c,rows,previous){
     const gap=15, old=new Map(previous.map(p=>[p.mu,p]));
     const millions=n=>(Math.abs(n)/1e6).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' M';
-    const delta=(n,damage=false)=>!Number.isFinite(n)?'—':n===0?'=':(n>0?'+':'−')+(damage?millions(n):Math.abs(n));
+    const delta=(n,damage=false)=>!Number.isFinite(n)?'—':n===0?'=':(n>0?'+':'-')+(damage?millions(n):Math.abs(n));
     const measure=(t,size,bold=true)=>{c.font=`${bold?'bold ':''}${size}px Arial, sans-serif`;return c.measureText(String(t)).width;};
     const max=(values,min=0)=>Math.max(min,...values);
     const entries=rows.map((p,i)=>{
@@ -745,7 +745,7 @@
     if(units)txt('MEILLEUR COMBATTANT',grid.bestHeader,74,10,'#c7d4e5');
     const key=units?'mu':'user', old=new Map(previous.map(p=>[p[key],p])), rh=units?37:parkingWeek?27.8:32;
     const millions=n=>(Math.abs(n)/1e6).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' M';
-    function change(n,x,y,damage){const valid=Number.isFinite(n);txt(!valid?'—':n===0?'=':(n>0?'+':'−')+(damage?millions(n):Math.abs(n)),x,y,10,!valid||n===0?'#aab7c7':n>0?'#70dc9c':'#ff858d','left');}
+    function change(n,x,y,damage){const valid=Number.isFinite(n);txt(!valid?'—':n===0?'=':(n>0?'+':'-')+(damage?millions(n):Math.abs(n)),x,y,10,!valid||n===0?'#aab7c7':n>0?'#70dc9c':'#ff858d','left');}
     function paintName(p,nx,mid,right){
       const name=p.name||p.username||("ID "+String(p.user||p.mu).slice(-8));
       const v=p.visual?.isPremium?p.visual:null;
