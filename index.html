@@ -199,7 +199,7 @@
     <img id="correctedPlayers" alt="Classement corrigé des combattants" style="width:100%;height:auto;margin-top:12px" hidden>
     <canvas id="unitsCanvas" width="1920" height="970" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
     <canvas id="playersCanvas" width="1440" height="1200" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
-    <canvas id="releveCanvas" width="1440" height="540" style="width:100%;height:auto;margin-top:12px;order:3" hidden></canvas>
+    <canvas id="releveCanvas" width="1440" height="572" style="width:100%;height:auto;margin-top:12px;order:3" hidden></canvas>
     
   </section>
 
@@ -690,7 +690,7 @@
     }
     if(parkingWeek)c.translate(0,63);
     rect(10,61,w-20,25,'#26384d');
-    [[ releve?'TOP 5':'RANG FR',46],[units?'UNITÉ MILITAIRE':'NOM',185],['DÉGÂTS',units?348:310],['RANG MONDE',units?497:424],[units?'LIGUE UM':'LIGUE HEBDO',units?646:525]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));
+    [[ releve?'TOP 5,5':'RANG FR',46],[units?'UNITÉ MILITAIRE':'NOM',185],['DÉGÂTS',units?348:310],['RANG MONDE',units?497:424],[units?'LIGUE UM':'LIGUE HEBDO',units?646:525]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));
     if(!units)txt('UM',267,74,10,'#c7d4e5');
     if(!units&&!releve)txt('DÉG/MOIS',650,74,10,'#c7d4e5');
     if(units){c.save();c.translate(287,74);c.scale(.65,.65);c.translate(-16,-16);c.fillStyle='#c7d4e5';c.beginPath();c.arc(16,6,4,0,Math.PI*2);c.fill();c.fill(new Path2D('M10 12 Q16 10 22 12 L25 20 L21 21 L20 17 L20 30 H17 L16 22 L15 30 H12 V17 L11 21 L7 20Z'));c.restore();}
@@ -729,7 +729,11 @@
       if(effect==='fire'){c.fillStyle=gradient(97,['#FBE6C8','#F7C882','#F0A055','#DD7442','#B8482F','#DD7442','#F0A055','#F7C882','#FBE6C8'].map((col,i)=>[i/8,col]));c.shadowColor='rgba(221,116,66,.35)';c.shadowBlur=6;}
       c.fillText(name,nx,mid,right-nx);c.restore();
     }
-    rows.forEach((p,i)=>{const y=87+i*rh,mid=y+rh/2,prior=old.get(p[key]);rect(10,y,w-20,rh-1,i%2?'#19283a':'#142235');
+    rows.forEach((p,i)=>{const y=87+i*rh,mid=y+rh/2,prior=old.get(p[key]);
+      // La Relève : the sixth rank is deliberately drawn at half height.
+      const halfRow=releve&&i===5;
+      if(halfRow){c.save();c.beginPath();c.rect(10,y,w-20,rh/2);c.clip();}
+      rect(10,y,w-20,rh-1,i%2?'#19283a':'#142235');
       txt(i+1,46,mid,20,['#e9c66c','#d0dae5','#b97658'][i]||'#fff');
       const previousFR=prior?(prior.rankFR??(previous.findIndex(q=>q[key]===p[key])+1)):null;
       if(!releve)change(previousFR===null?null:previousFR-(i+1),46+c.measureText(String(i+1)).width/2+3,mid,false);
@@ -755,6 +759,7 @@
       }else txt('—',units?646:525,mid,13,'#aab7c7');
       if(!units&&!releve){const m=monthly?.rows?.[p.user];if(m){txt(millions(m.value).replace(/ M$/,'M'),620,mid,13);txt('#'+m.rank,672,mid,12,['','#e9c66c','#d0dae5','#b97658'][m.rank]||'#fff');change(m.delta,692,mid,false);if(m.rank===1&&monthly.complete){c.save();c.fillStyle='#e9c66c';c.strokeStyle='#e9c66c';c.lineWidth=1;c.beginPath();c.moveTo(651,mid-5);c.lineTo(659,mid-5);c.lineTo(658,mid);c.quadraticCurveTo(655,mid+4,652,mid);c.closePath();c.fill();c.strokeRect(649,mid-4,3,4);c.strokeRect(658,mid-4,3,4);c.fillRect(654,mid+2,2,3);c.fillRect(652,mid+5,6,1);c.restore();}}else txt('—',650,mid,13,'#aab7c7');}
       if(units){const b=p.best;if(b){if(b.bitmap){const im=b.bitmap,s=Math.min(im.width,im.height);c.save();c.beginPath();c.arc(735,mid,13,0,Math.PI*2);c.clip();c.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,722,mid-13,26,26);c.restore();}paintName(b,753,mid,865);txt(millions(b.value)+(p.bestProvisional?'*':''),909,mid,13);}else txt('—',835,mid,13,'#aab7c7');}
+      if(halfRow)c.restore();
     });
     if(parkingWeek)c.translate(0,-63);
     txt('Évolutions par rapport à la semaine précédente',w/2,h-17,10,'#aab7c7');
