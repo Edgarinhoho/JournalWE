@@ -757,7 +757,7 @@
       if(l){const d=l.division, label=units?(d===15?'♛ ':d>=9?'♦ ':'» ')+(divisions[d]||'—'):'✦ Niv.'+l.levelAvg;
         const color=units?divisionColors[d===15?5:Math.floor(d/3)]:'#d5b9ff';
         if(!units)rect(leagueBadgeX-29,mid-10,58,20,'#38294f');
-        if(units){txt(label.split(' ')[0],586,mid,11,color);txt(divisions[d]||'\u2014',595,mid,11,color,'left',true,76);}else txt(label,leagueBadgeX,mid,11,color,'center',true,94);
+        if(units){txt(label.split(' ')[0],586,mid,11,color);txt(divisions[d]||'\u2014',593,mid,11,color,'left',true,76);}else txt(label,leagueBadgeX,mid,11,color,'center',true,94);
         txt('#'+l.rank+(p.leagueProvisional?'*':''),leagueRankX,mid,12,l.rank===1?'#e9c66c':'#fff',units?'left':'center');
       }else txt('—',leagueX,mid,13,'#aab7c7');
       if(!units&&!releve){const m=monthly?.rows?.[p.user];if(m){txt(millions(m.value).replace(/ M$/,'M'),620,mid,13);txt('#'+m.rank,672,mid,12,['','#e9c66c','#d0dae5','#b97658'][m.rank]||'#fff');change(m.delta,692,mid,false);if(m.rank===1&&monthly.complete){c.save();c.fillStyle='#e9c66c';c.strokeStyle='#e9c66c';c.lineWidth=1;c.beginPath();c.moveTo(651,mid-5);c.lineTo(659,mid-5);c.lineTo(658,mid);c.quadraticCurveTo(655,mid+4,652,mid);c.closePath();c.fill();c.strokeRect(649,mid-4,3,4);c.strokeRect(658,mid-4,3,4);c.fillRect(654,mid+2,2,3);c.fillRect(652,mid+5,6,1);c.restore();}}else txt('—',650,mid,13,'#aab7c7');}
