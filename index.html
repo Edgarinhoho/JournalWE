@@ -705,7 +705,7 @@
     if(releve)txt('NIVEAU',280,74,10,'#c7d4e5');
     if(!units)txt('UM',umX,74,10,'#c7d4e5');
     if(!units&&!releve)txt('DÉG/MOIS',650,74,10,'#c7d4e5');
-    if(units){c.save();c.translate(277,74);c.scale(.65,.65);c.translate(-16,-16);c.fillStyle='#c7d4e5';c.beginPath();c.arc(16,6,4,0,Math.PI*2);c.fill();c.fill(new Path2D('M10 12 Q16 10 22 12 L25 20 L21 21 L20 17 L20 30 H17 L16 22 L15 30 H12 V17 L11 21 L7 20Z'));c.restore();}
+    if(units){c.save();c.translate(277,74);c.scale(.65,.57);c.translate(-16,-16);c.fillStyle='#c7d4e5';c.beginPath();c.arc(16,6,4,0,Math.PI*2);c.fill();c.fill(new Path2D('M10 12 Q16 10 22 12 L25 20 L21 21 L20 17 L20 30 H17 L16 22 L15 30 H12 V17 L11 21 L7 20Z'));c.restore();}
     if(units)txt('MEILLEUR COMBATTANT',762,74,10,'#c7d4e5');
     const key=units?'mu':'user', old=new Map(previous.map(p=>[p[key],p])), rh=units?37:parkingWeek?27.8:32;
     const millions=n=>(Math.abs(n)/1e6).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' M';
