@@ -197,7 +197,7 @@
     </div>
     <img id="correctedUnits" alt="Classement corrigé des unités militaires" style="width:100%;height:auto;margin-top:12px" hidden>
     <img id="correctedPlayers" alt="Classement corrigé des combattants" style="width:100%;height:auto;margin-top:12px" hidden>
-    <canvas id="unitsCanvas" width="1820" height="970" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
+    <canvas id="unitsCanvas" width="1760" height="970" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
     <canvas id="playersCanvas" width="1440" height="1200" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
     <canvas id="releveCanvas" width="1440" height="572" style="width:100%;height:auto;margin-top:12px;order:3" hidden></canvas>
     
@@ -700,13 +700,13 @@
     }
     if(parkingWeek)c.translate(0,63);
     rect(10,61,w-20,25,'#26384d');
-    const damageX=units?340:releve?365:310, worldX=units?481:releve?488:424, umX=releve?320:267, leagueX=units?622:releve?625:525, leagueBadgeX=releve?600:509, leagueRankX=units?634:releve?653:553;
-    [[releve?'RANG':'RANG FR',units?41:46],[units?'UNITÉ MILITAIRE':'NOM',185],['DÉGÂTS',damageX],['RANG MONDE',worldX+(!units&&!releve?9:0)],[units?'LIGUE UM':'LIGUE HEBDO',units?596:leagueX-(!releve?5:0)]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));
+    const damageX=units?340:releve?365:310, worldX=units?471:releve?488:424, umX=releve?320:267, leagueX=units?602:releve?625:525, leagueBadgeX=releve?600:509, leagueRankX=units?614:releve?653:553;
+    [[releve?'RANG':'RANG FR',units?41:46],[units?'UNITÉ MILITAIRE':'NOM',185],['DÉGÂTS',damageX],['RANG MONDE',worldX+(!units&&!releve?9:0)],[units?'LIGUE UM':'LIGUE HEBDO',units?576:leagueX-(!releve?5:0)]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));
     if(releve)txt('NIVEAU',280,74,10,'#c7d4e5');
     if(!units)txt('UM',umX,74,10,'#c7d4e5');
     if(!units&&!releve)txt('DÉG/MOIS',650,74,10,'#c7d4e5');
     if(units){c.save();c.translate(277,74);c.scale(.65,.65);c.translate(-16,-16);c.fillStyle='#c7d4e5';c.beginPath();c.arc(16,6,4,0,Math.PI*2);c.fill();c.fill(new Path2D('M10 12 Q16 10 22 12 L25 20 L21 21 L20 17 L20 30 H17 L16 22 L15 30 H12 V17 L11 21 L7 20Z'));c.restore();}
-    if(units)txt('MEILLEUR COMBATTANT',790,74,10,'#c7d4e5');
+    if(units)txt('MEILLEUR COMBATTANT',762,74,10,'#c7d4e5');
     const key=units?'mu':'user', old=new Map(previous.map(p=>[p[key],p])), rh=units?37:parkingWeek?27.8:32;
     const millions=n=>(Math.abs(n)/1e6).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' M';
     function change(n,x,y,damage){const valid=Number.isFinite(n);txt(!valid?'—':n===0?'=':(n>0?'+':'−')+(damage?millions(n):Math.abs(n)),x,y,10,!valid||n===0?'#aab7c7':n>0?'#70dc9c':'#ff858d','left');}
@@ -767,11 +767,11 @@
       if(l){const d=l.division, label=units?(d===15?'♛ ':d>=9?'♦ ':'» ')+(divisions[d]||'—'):'✦ Niv.'+l.levelAvg;
         const color=units?divisionColors[d===15?5:Math.floor(d/3)]:'#d5b9ff';
         if(!units)rect(leagueBadgeX-29,mid-10,58,20,'#38294f');
-        if(units){txt(label.split(' ')[0],562,mid,11,color);txt(divisions[d]||'\u2014',569,mid,11,color,'left',true,76);}else txt(label,leagueBadgeX,mid,11,color,'center',true,94);
+        if(units){txt(label.split(' ')[0],542,mid,11,color);txt(divisions[d]||'\u2014',549,mid,11,color,'left',true,76);}else txt(label,leagueBadgeX,mid,11,color,'center',true,94);
         txt('#'+l.rank+(p.leagueProvisional?'*':''),leagueRankX,mid,12,l.rank===1?'#e9c66c':'#fff',units?'left':'center');
       }else txt('—',leagueX,mid,13,'#aab7c7');
       if(!units&&!releve){const m=monthly?.rows?.[p.user];if(m){txt(millions(m.value).replace(/ M$/,'M'),620,mid,13);txt('#'+m.rank,672,mid,12,['','#e9c66c','#d0dae5','#b97658'][m.rank]||'#fff');change(m.delta,692,mid,false);if(m.rank===1&&monthly.complete){c.save();c.fillStyle='#e9c66c';c.strokeStyle='#e9c66c';c.lineWidth=1;c.beginPath();c.moveTo(651,mid-5);c.lineTo(659,mid-5);c.lineTo(658,mid);c.quadraticCurveTo(655,mid+4,652,mid);c.closePath();c.fill();c.strokeRect(649,mid-4,3,4);c.strokeRect(658,mid-4,3,4);c.fillRect(654,mid+2,2,3);c.fillRect(652,mid+5,6,1);c.restore();}}else txt('—',650,mid,13,'#aab7c7');}
-      if(units){const b=p.best;if(b){if(b.bitmap){const im=b.bitmap,s=Math.min(im.width,im.height);c.save();c.beginPath();c.arc(695,mid,13,0,Math.PI*2);c.clip();c.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,682,mid-13,26,26);c.restore();}paintName(b,713,mid,825);txt(millions(b.value)+(p.bestProvisional?'*':''),865,mid,13);}else txt('—',790,mid,13,'#aab7c7');}
+      if(units){const b=p.best;if(b){if(b.bitmap){const im=b.bitmap,s=Math.min(im.width,im.height);c.save();c.beginPath();c.arc(669,mid,13,0,Math.PI*2);c.clip();c.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,656,mid-13,26,26);c.restore();}paintName(b,687,mid,795);txt(millions(b.value)+(p.bestProvisional?'*':''),835,mid,13);}else txt('—',762,mid,13,'#aab7c7');}
       if(halfRow)c.restore();
     });
     if(parkingWeek)c.translate(0,-63);
