@@ -662,7 +662,7 @@
       const width=units?185:165, x=i?c.canvas.width/2-width:0;
       function panel(ctx,dx,dy){if(monthlyBoard)ctx.drawImage(im,0,i*im.height/2,im.width,im.height/2,dx,dy,width,57);else ctx.drawImage(im,dx,dy,width,57);}
       c.save();c.beginPath();c.rect(x,4,width,57);c.clip();
-      if(i){
+      if(i&&!monthlyBoard){
         panel(c,x,4);
         const fade=c.createLinearGradient(x,0,x+width,0);
         fade.addColorStop(0,'#101c2e');fade.addColorStop(.42,'rgba(16,28,46,0)');
@@ -675,7 +675,8 @@
         lc.fillStyle='rgba(8,17,30,.16)';lc.fillRect(0,0,width,57);
         lc.globalCompositeOperation='destination-in';
         const mask=lc.createLinearGradient(0,0,width,0);
-        mask.addColorStop(0,'rgba(0,0,0,1)');mask.addColorStop(.42,'rgba(0,0,0,1)');mask.addColorStop(.72,'rgba(0,0,0,.5)');mask.addColorStop(1,'rgba(0,0,0,0)');
+        if(i){mask.addColorStop(0,'rgba(0,0,0,0)');mask.addColorStop(.25,'rgba(0,0,0,.32)');mask.addColorStop(.55,'rgba(0,0,0,1)');mask.addColorStop(1,'rgba(0,0,0,1)');}
+        else{mask.addColorStop(0,'rgba(0,0,0,1)');mask.addColorStop(.42,'rgba(0,0,0,1)');mask.addColorStop(.72,'rgba(0,0,0,.5)');mask.addColorStop(1,'rgba(0,0,0,0)');}
         lc.fillStyle=mask;lc.fillRect(0,0,width,57);
         c.drawImage(layer,x,4,width,57);
       }
