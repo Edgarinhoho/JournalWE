@@ -1019,22 +1019,39 @@
     if(image.width!==1122||image.height!==1402)throw Error('Illustration de l’Obus d’Or invalide.');
     obusArt=image;return image;
   }
-  function obusLabel(winner){
-    const [year,month]=winner.month.split('-');return obusMonthNames[Number(month)-1]+' '+year.slice(-2)+' – '+winner.username;
+  function obusDateLabel(winner){
+    const [year,month]=winner.month.split('-');return obusMonthNames[Number(month)-1]+' '+year.slice(-2);
   }
   function paintObusPage(canvas,art,entries,page){
     canvas.width=art.width;canvas.height=art.height;
     const c=canvas.getContext('2d');c.drawImage(art,0,0);
-    c.textAlign='left';c.textBaseline='middle';
+    // Dessiner les gravures séparément afin de respecter la perspective du cylindre.
+    const layer=document.createElement('canvas');layer.width=canvas.width;layer.height=canvas.height;
+    const g=layer.getContext('2d');g.textAlign='left';g.textBaseline='middle';
+    function engrave(text,x,y,size,max){
+      g.font=size+'px Georgia, serif';
+      g.fillStyle='rgba(255,230,151,.88)';
+      if(max===undefined)g.fillText(text,x+.65,y+.85);else g.fillText(text,x+.65,y+.85,max);
+      g.fillStyle='rgba(89,39,5,.94)';
+      if(max===undefined)g.fillText(text,x,y);else g.fillText(text,x,y,max);
+    }
     entries.slice(page*OBUS_PAGE_SIZE,(page+1)*OBUS_PAGE_SIZE).forEach((winner,i)=>{
       if(!winner)return;
-      const column=Math.floor(i/OBUS_ROWS),row=i%OBUS_ROWS,x=column?570:426,y=405+row*26;
-      const text=obusLabel(winner),max=column?130:135;
-      let size=18;c.font=size+'px Georgia, serif';
-      while(c.measureText(text).width>max&&size>12){size--;c.font=size+'px Georgia, serif';}
-      c.fillStyle='rgba(255,230,151,.88)';c.fillText(text,x+.65,y+.85,max);
-      c.fillStyle='rgba(89,39,5,.94)';c.fillText(text,x,y,max);
+      const column=Math.floor(i/OBUS_ROWS),row=i%OBUS_ROWS,x=column?570:425,y=405+row*26;
+      const max=(column?130:135)-66;
+      engrave(obusDateLabel(winner),x,y,14);
+      engrave('–',x+53,y,14);
+      let size=18;g.font=size+'px Georgia, serif';
+      while(g.measureText(winner.username).width>max&&size>12){size--;g.font=size+'px Georgia, serif';}
+      engrave(winner.username,x+66,y,size,max);
     });
+    // Au-dessus du centre de perspective les lignes remontent, en dessous elles descendent.
+    const mid=562,half=137,centerY=717,perspective=.015;
+    const top=380,bottom=1060;
+    for(let x=420;x<706;x++){
+      const factor=1+perspective*Math.max(0,1-Math.pow((x-mid)/half,2));
+      c.drawImage(layer,x,top,1,bottom-top,x,centerY+(top-centerY)*factor,1,(bottom-top)*factor);
+    }
   }
   function drawObusSelection(){
     if(!obusState)return;
