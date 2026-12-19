@@ -1037,7 +1037,7 @@
     }
     entries.slice(page*OBUS_PAGE_SIZE,(page+1)*OBUS_PAGE_SIZE).forEach((winner,i)=>{
       if(!winner)return;
-      const column=Math.floor(i/OBUS_ROWS),row=i%OBUS_ROWS,x=column?570:425,y=405+row*26;
+      const column=Math.floor(i/OBUS_ROWS),row=i%OBUS_ROWS,x=column?570:423,y=405+row*26;
       const max=(column?130:135)-66;
       engrave(obusDateLabel(winner),x,y,14);
       engrave('–',x+53,y,14);
