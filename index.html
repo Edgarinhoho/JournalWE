@@ -1020,7 +1020,7 @@
     obusArt=image;return image;
   }
   function obusLabel(winner){
-    const [year,month]=winner.month.split('-');return winner.username+' – '+obusMonthNames[Number(month)-1]+' '+year.slice(-2);
+    const [year,month]=winner.month.split('-');return obusMonthNames[Number(month)-1]+' '+year.slice(-2)+' – '+winner.username;
   }
   function paintObusPage(canvas,art,entries,page){
     canvas.width=art.width;canvas.height=art.height;
