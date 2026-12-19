@@ -202,9 +202,9 @@
   </section>
 
   <section class="panel" id="monthlyEdition">
-    <h2>Les combattants du mois — Top 50</h2>
+    <h2>Les combattants du mois — Top 70</h2>
     <p><label>Mot de passe de publication : <input id="monthlyToken" type="password" autocomplete="off"></label></p>
-    <p><label>Mois : <input id="monthlyMonth" type="month"></label> <button id="monthlyCurrent">Mois en cours</button> <button id="monthlyPreview">Aperçu Top 50 mensuel</button> <button id="monthlyPublish">Générer l’article mensuel</button> <button id="obusPreview">Afficher l’Obus d’Or</button></p>
+    <p><label>Mois : <input id="monthlyMonth" type="month"></label> <button id="monthlyCurrent">Mois en cours</button> <button id="monthlyPreview">Aperçu Top 70 mensuel</button> <button id="monthlyPublish">Générer l’article mensuel</button> <button id="obusPreview">Afficher l’Obus d’Or</button></p>
     <p id="monthlyStatus" role="status" class="note"></p>
     <textarea id="monthlyArticleText" readonly hidden style="width:100%;min-height:100px"></textarea>
     <p><button id="monthlyCopy" disabled>Copier l’article mensuel</button></p>
@@ -215,8 +215,8 @@
       <canvas id="obusCanvas" width="1122" height="1402" style="width:100%;max-width:560px;height:auto;margin:0 auto" hidden></canvas>
       <p><button id="obusDownload" disabled>Télécharger l’Obus d’Or (PNG)</button></p>
     </div>
-    <canvas id="monthlyCanvas" width="1440" height="3432" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
-    <p id="monthlyDownloadWrap" hidden><button id="monthlyDownload">Télécharger le Top 50 mensuel (PNG)</button></p>
+    <canvas id="monthlyCanvas" width="1440" height="4148" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
+    <p id="monthlyDownloadWrap" hidden><button id="monthlyDownload">Télécharger le Top 70 mensuel (PNG)</button></p>
     
   </section>
 
@@ -750,7 +750,7 @@
     c.restore();
     const line=c.createLinearGradient(w/2-115,0,w/2+115,0);line.addColorStop(0,'rgba(36,88,188,0)');line.addColorStop(.25,'#2458bc');line.addColorStop(.5,'#e8e9eb');line.addColorStop(.75,'#e3444d');line.addColorStop(1,'rgba(227,68,77,0)');rect(w/2-115,39,230,1.5,line);
     const end=new Date(+date+6*86400000), th=new Date(+date+3*86400000), week=Math.ceil(((th-Date.UTC(th.getUTCFullYear(),0,1))/86400000+1)/7);
-    txt(monthlyBoard?'TOP 50 – '+new Date(monthlyBoard.month+'-01T00:00:00Z').toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'}).toUpperCase():(releve?'TOP 5,5 (≤40) – ':units?'TOP 10 – ':'TOP 15 – ')+weekLabel(date).replace(/ — /g,' – '),w/2,49,10,'#bac8da');
+    txt(monthlyBoard?'TOP 70 – '+new Date(monthlyBoard.month+'-01T00:00:00Z').toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'}).toUpperCase():(releve?'TOP 5,5 (≤40) – ':units?'TOP 10 – ':'TOP 15 – ')+weekLabel(date).replace(/ — /g,' – '),w/2,49,10,'#bac8da');
     }
     if(parkingWeek)c.translate(0,63);
     rect(10,61,w-20,25,'#26384d');
@@ -821,7 +821,7 @@
       if(effect==='fire'){c.fillStyle=gradient(97,['#FBE6C8','#F7C882','#F0A055','#DD7442','#B8482F','#DD7442','#F0A055','#F7C882','#FBE6C8'].map((col,i)=>[i/8,col]));c.shadowColor='rgba(221,116,66,.35)';c.shadowBlur=6;}
       c.fillText(name,nx,mid,right-nx);c.restore();
     }
-    rows.forEach((p,i)=>{const y=87+i*rh,mid=y+rh/2,prior=old.get(p[key]);
+    (monthlyBoard?rows.slice(0,50):rows).forEach((p,i)=>{const y=87+i*rh,mid=y+rh/2,prior=old.get(p[key]);
       // La Relève : the sixth rank is deliberately drawn at half height.
       const halfRow=releve&&i===5;
       if(halfRow){c.save();c.beginPath();c.rect(10,y,w-20,rh/2);c.clip();}
@@ -856,6 +856,29 @@
       if(units){const b=p.best;if(b){if(b.bitmap){const im=b.bitmap,s=Math.min(im.width,im.height);c.save();c.beginPath();c.arc(grid.bestLeft+13,mid,13,0,Math.PI*2);c.clip();c.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,grid.bestLeft,mid-13,26,26);c.restore();}paintName(b,grid.bestName,mid,grid.bestNameEnd);txt(millions(b.value)+(p.bestProvisional?'*':''),grid.bestDamage,mid,13);}else txt('—',grid.bestHeader,mid,13,'#aab7c7');}
       if(halfRow)c.restore();
     });
+    if(monthlyBoard&&rows.length>50){
+      const colWidth=(w-30)/2, headerY=1697, startY=1723, compactRh=32;
+      for(let col=0;col<2;col++){
+        const x=10+col*(colWidth+10);
+        rect(x,headerY,colWidth,25,'#26384d');
+        [['RANG',17],['NOM / UM',119],['NIV.',192],['DÉGÂTS',240],['PALMARÈS',308]].forEach(([t,dx])=>txt(t,x+dx,headerY+12.5,9,'#c7d4e5'));
+        rows.slice(50+col*10,60+col*10).forEach((p,j)=>{
+          const y=startY+j*compactRh,mid=y+compactRh/2;
+          rect(x,y,colWidth,compactRh-1,j%2?'#19283a':'#142235');
+          txt(p.rankFR??p.rank??(51+col*10+j),x+17,mid,15);
+          if(p.bitmap){
+            const im=p.bitmap,side=Math.min(im.width,im.height),d=23,ax=x+44;
+            c.save();c.beginPath();c.arc(ax,mid,d/2,0,Math.PI*2);c.clip();c.drawImage(im,(im.width-side)/2,(im.height-side)/2,side,side,ax-d/2,mid-d/2,d,d);c.restore();
+          }
+          paintName(p,x+59,mid-6,x+179);
+          if(p.muBitmap){const im=p.muBitmap,scale=11/Math.max(im.width,im.height);c.drawImage(im,x+65-im.width*scale/2,mid+7-im.height*scale/2,im.width*scale,im.height*scale);}
+          txt(p.muName||(!p.muBitmap?'—':''),x+(p.muBitmap?74:59),mid+7,9,'#aab7c7','left',false,p.muBitmap?105:120);
+          txt(Number.isInteger(p.playerLevel)?p.playerLevel:'—',x+192,mid,12);
+          txt(millions(p.value)+(p.approximate?'*':''),x+240,mid,13,'#fff','center',true,68);
+          (p.trophies||[]).slice(0,3).forEach((n,j)=>{if(Number.isInteger(n)&&n>0){c.save();c.translate(x+286+j*22,mid);c.scale(.7,.7);paintMonthlyTrophy(0,0,n,j);c.restore();}});
+        });
+      }
+    }
     if(parkingWeek)c.translate(0,-63);
     if(monthlyBoard){txt((monthlyBoard.final?'Classement définitif':'Aperçu provisoire')+' – relevé du '+monthlyBoard.day,w/2,h-17,10,'#aab7c7');if(rows.some(p=>p.approximate))txt('* Valeur estimée à partir d’un historique incomplet',w/2,h-5,8,'#aab7c7');}
     else{
@@ -1095,8 +1118,8 @@
     $('obusCanvas').toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='JournalWE-Obus-d-Or-'+month+'-face-'+page+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');
   });
 
-  async function renderMonthlyTop50(data,units=[]){
-    if(!data||!Array.isArray(data.rows)||data.rows.length!==50)throw Error('Top 50 mensuel incomplet.');
+  async function renderMonthlyTop70(data,units=[]){
+    if(!data||!Array.isArray(data.rows)||data.rows.length!==70)throw Error('Top 70 mensuel incomplet.');
     const rows=data.rows.map(p=>({...p,name:p.username||p.name}));
     await resolveProfiles(rows,[]);
     rows.forEach((p,i)=>{if(data.rows[i].username)p.name=p.username=data.rows[i].username;});
@@ -1133,15 +1156,15 @@
     resetMonthly();
     try{
       setStatus('monthlyStatus','Lecture du classement mensuel…');
-      const data=await postToWorker({action:'monthlyTop50',month});
+      const data=await postToWorker({action:'monthlyTop70',month});
       if(publish&&!data.final)throw Error('Le relevé définitif du mois n’est pas encore disponible. Réessaie plus tard.');
-      setStatus('monthlyStatus','Top 50 mensuel : profils, avatars et logos…');
-      const warnings=await renderMonthlyTop50(data);
+      setStatus('monthlyStatus','Top 70 mensuel : profils, avatars et logos…');
+      const warnings=await renderMonthlyTop70(data);
       await renderObus(month);
       if(publish){
-        setStatus('monthlyStatus','Hébergement ImgBB du Top 50…');
-        const result=await postToWorker({action:'publishMonthlyBanner',month,token,image:$('monthlyCanvas').toDataURL('image/png').split(',')[1]});
-        $('monthlyArticleText').value='![Les combattants du mois – Top 50]('+result.url+')';
+        setStatus('monthlyStatus','Hébergement ImgBB du Top 70…');
+        const result=await postToWorker({action:'publishMonthlyBanner',month,token,rankingSize:70,image:$('monthlyCanvas').toDataURL('image/png').split(',')[1]});
+        $('monthlyArticleText').value='![Les combattants du mois – Top 70]('+result.url+')';
         $('monthlyArticleText').hidden=false;$('monthlyCopy').disabled=false;
         setStatus('monthlyStatus','Article mensuel prêt à copier.'+warnings);
       }else setStatus('monthlyStatus',(data.final?'Archive mensuelle définitive.':'Aperçu mensuel provisoire – aucune publication.')+warnings);
@@ -1151,7 +1174,7 @@
   $('monthlyPreview').addEventListener('click',()=>runMonthly(false));
   $('monthlyPublish').addEventListener('click',()=>runMonthly(true));
   $('monthlyCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('monthlyArticleText').value);setStatus('monthlyStatus','Article mensuel copié.');}catch{setStatus('monthlyStatus','Copie automatique impossible : sélectionne le texte.',true);}});
-  $('monthlyDownload').addEventListener('click',()=>{$('monthlyCanvas').toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='JournalWE-Top50-'+$('monthlyDownload').dataset.month+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');});
+  $('monthlyDownload').addEventListener('click',()=>{$('monthlyCanvas').toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='JournalWE-Top70-'+$('monthlyDownload').dataset.month+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');});
   $('articleRun').addEventListener('click',async()=>{
     const button=$('articleRun'),week=weekInput.value,token=$('publishToken').value;
     lockEdition('articleRun',true);button.disabled=true;$('unitsCanvas').hidden=true;$('playersCanvas').hidden=true;$('nationalRun').disabled=true;$('nationalDownload').disabled=true;$('articleCopy').disabled=true;$('articleText').hidden=true;
