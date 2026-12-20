@@ -718,13 +718,13 @@
     const unitLeft=rankEnd+gap-9, unitNameEnd=unitLeft+173;
     const membersX=unitNameEnd+gap+half('members',13), membersEnd=membersX+right('members',13,'membersDelta',3);
     const damageX=membersEnd+gap+half('damage',15), damageEnd=damageX+right('damage',15,'damageDelta',5);
-    const worldX=damageEnd+gap+half('world',15), worldEnd=worldX+right('world',15,'worldDelta',5);
+    const worldX=damageEnd+gap+half('world',15), worldEnd=worldX+right('world',15,'worldDelta',5), worldHeader=(damageEnd+gap+worldEnd)/2;
     const leagueIcon=worldEnd+gap+max(['♛','♦','»'].map(v=>measure(v,11)/2));
     const leagueName=leagueIcon+7, leagueNameWidth=max(entries.map(e=>measure(e.league,11)),measure('Platinum III',11));
     const leagueRank=leagueName+leagueNameWidth+4, leagueEnd=leagueRank+max(entries.map(e=>measure(e.leagueRank,12)),measure('—',12));
     const bestLeft=leagueEnd+gap,bestName=bestLeft+31,bestNameEnd=bestName+114;
     const bestDamage=bestNameEnd+4+half('best',13), bestEnd=bestDamage+half('best',13);
-    return {rankX,unitLeft,unitNameEnd,membersX,damageX,worldX,leagueIcon,leagueName,leagueRank,leagueHeader:leagueName+leagueNameWidth/2,bestLeft,bestName,bestNameEnd,bestDamage,bestHeader:(bestLeft+bestEnd)/2,width:Math.ceil(bestEnd+16)};
+    return {rankX,unitLeft,unitNameEnd,membersX,damageX,worldX,worldHeader,leagueIcon,leagueName,leagueRank,leagueHeader:leagueName+leagueNameWidth/2,bestLeft,bestName,bestNameEnd,bestDamage,bestHeader:(bestLeft+bestEnd)/2,width:Math.ceil(bestEnd+16)};
   }
   function drawRanking(target, rows, previous, units, date, monthly=null, releve=false, monthlyBoard=null){
     const publication=new Date(+date+7*86400000), firstMonday=publication.getUTCDate()<=7;
@@ -759,7 +759,7 @@
     const damageX=monthlyBoard?537:units?grid.damageX:releve?365:310, worldX=units?grid.worldX:releve?488:424, umX=monthlyBoard?351:releve?320:267, leagueX=units?grid.leagueHeader:releve?625:525, leagueBadgeX=releve?600:509, leagueRankX=units?grid.leagueRank:releve?653:553;
     if(monthlyBoard){[['RANG FR',46],['NOM',184],['NIVEAU',307],['UM',413],['DÉGÂTS',damageX],['PALMARÈS',650]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));}
     else{
-    [[releve?'RANG':'RANG FR',units?grid.rankX:46],[units?'UNITÉ MILITAIRE':'NOM',units?grid.unitLeft+104:185],['DÉGÂTS',damageX],['RANG MONDE',worldX+(!units&&!releve?9:0)],[units?'LIGUE UM':'LIGUE HEBDO',units?grid.leagueHeader:leagueX-(!releve?5:0)]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));
+    [[releve?'RANG':'RANG FR',units?grid.rankX:46],[units?'UNITÉ MILITAIRE':'NOM',units?grid.unitLeft+104:185],['DÉGÂTS',damageX],['RANG MONDE',units?grid.worldHeader:worldX+(!releve?9:0)],[units?'LIGUE UM':'LIGUE HEBDO',units?grid.leagueHeader:leagueX-(!releve?5:0)]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));
     if(releve)txt('NIVEAU',280,74,10,'#c7d4e5');
     if(!units)txt('UM',umX,74,10,'#c7d4e5');
     if(!units&&!releve){const shortMonth=expectedMonthDate.toLocaleDateString('fr-FR',{month:'long',timeZone:'UTC'}).slice(0,3).toUpperCase();txt('DÉG/'+shortMonth,650,74,10,'#c7d4e5');}
@@ -846,7 +846,14 @@
       const damageText=millions(p.value)+(monthlyBoard&&p.approximate?'*':''), rankText='#'+p.rank;
       txt(damageText,damageX,mid,15,'#fff','center',true,monthlyBoard?100:Infinity);if(!monthlyBoard)change(prior? p.value-prior.value:null,damageX+c.measureText(damageText).width/2+5,mid,true);
       if(monthlyBoard){(p.trophies||[]).slice(0,3).forEach((n,j)=>{if(Number.isInteger(n)&&n>0)paintMonthlyTrophy(618+j*32,mid,n,j);});return;}
-      txt(rankText,worldX,mid,15);change(prior&&Number.isFinite(prior.rank)?prior.rank-p.rank:null,worldX+c.measureText(rankText).width/2+5,mid,false);
+      const worldDelta=prior&&Number.isFinite(prior.rank)?prior.rank-p.rank:null;
+      if(units){
+        const deltaText=!Number.isFinite(worldDelta)?'—':worldDelta===0?'=':(worldDelta>0?'+':'-')+Math.abs(worldDelta);
+        c.font='bold 15px Arial, sans-serif';const rankWidth=c.measureText(rankText).width;
+        c.font='bold 10px Arial, sans-serif';const deltaWidth=c.measureText(deltaText).width;
+        const left=grid.worldHeader-(rankWidth+5+deltaWidth)/2;
+        txt(rankText,left+rankWidth/2,mid,15);change(worldDelta,left+rankWidth+5,mid,false);
+      }else{txt(rankText,worldX,mid,15);change(worldDelta,worldX+c.measureText(rankText).width/2+5,mid,false);}
       const l=p.league;
       if(l){const d=l.division, label=units?(d===15?'♛ ':d>=9?'♦ ':'» ')+(divisions[d]||'—'):'✦ Niv.'+l.levelAvg;
         const color=units?divisionColors[d===15?5:Math.floor(d/3)]:'#d5b9ff';
