@@ -956,7 +956,7 @@
     tacticalFrame(g);
     const text=(t,x,y,size,color,weight='600')=>{g.font=weight+' '+size+'px Arial';g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y)};
     const delta=n=>n==null?'—':n>0?'+'+n:n===0?'=':String(n);
-    const color=n=>n>0?'#16843d':n<0?'#bd2536':'#555555';
+    const color=n=>n>0?'#79f5a7':n<0?'#ff9292':'#d3dfeb';
     text('PYRAMIDE DES NIVEAUX',180,21,14,'#ffffff','italic bold');
     const totalLabel=p.total+' citoyens français',totalDelta=delta(p.delta);
     g.font='600 10px Arial';const tw=g.measureText(totalLabel).width;
@@ -970,10 +970,15 @@
       g.fillStyle=colors[i];g.beginPath();g.roundRect(180-w/2,y,w,26,Math.min(3,w/2));g.fill();
       const narrow=w<80, ink=narrow?'#e1efff':'#111111';
       text(b.min===b.max?'★ '+b.min:b.min+'-'+b.max,180,y+7,9,'#ffffff');
-      const parts=b.count===0?[['   0',9,ink]]:[['   '+b.count,9,ink],[delta(b.delta),6,narrow?(b.delta>0?'#64db91':b.delta<0?'#ff8080':'#a5b4c8'):color(b.delta)],[b.percent.toFixed(1).replace('.',',')+'%',9,ink]];
-      const widths=parts.map(([t,z])=>{g.font='600 '+z+'px Arial';return g.measureText(t).width});let x=180-(widths.reduce((a,b)=>a+b,0)+(parts.length>1?5:0))/2;
+      const parts=b.count===0?[['   0',9,ink]]:[['   '+b.count,9,ink],[delta(b.delta),7,color(b.delta)],[b.percent.toFixed(1).replace('.',',')+'%',9,ink]];
+      const widths=parts.map(([t,z])=>{g.font='600 '+z+'px Arial';return g.measureText(t).width});let x=180-(widths.reduce((a,b)=>a+b,0)+(parts.length>1?10:0))/2;
       g.save();g.translate(x,y+15);g.scale(.5,.5);g.fillStyle=ink;g.beginPath();g.arc(6,2.8,2.8,0,Math.PI*2);g.fill();g.fill(new Path2D('M3.3 6 Q6 4.5 8.7 6 L12 9.5 L10 11 L8.5 9.5 L10 15 L6.8 15 L6 11.5 L5.2 15 L2 15 L3.5 9.5 L2 11 L0 9.5 Z'));g.restore();
-      parts.forEach(([t,z,col],j)=>{text(t,x+widths[j]/2,y+19,z,col);x+=widths[j]+(j===0?2:3)});
+      parts.forEach(([t,z,col],j)=>{
+        if(j===1){
+          g.fillStyle='#061522';g.beginPath();g.roundRect(x-2,y+13.5,widths[j]+4,11,2);g.fill();
+        }
+        text(t,x+widths[j]/2,y+19,z,col);x+=widths[j]+5;
+      });
     });
     c.hidden=false;
   }
