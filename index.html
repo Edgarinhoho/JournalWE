@@ -196,8 +196,8 @@
     </div>
     <img id="correctedUnits" alt="Classement corrigé des unités militaires" style="width:100%;height:auto;margin-top:12px" hidden>
     <img id="correctedPlayers" alt="Classement corrigé des combattants" style="width:100%;height:auto;margin-top:12px" hidden>
-    <canvas id="unitsCanvas" width="1718" height="970" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
-    <canvas id="playersCanvas" width="1440" height="1200" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
+    <canvas id="unitsCanvas" width="1718" height="932" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
+    <canvas id="playersCanvas" width="1440" height="1164" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
     <canvas id="releveCanvas" width="1440" height="572" style="width:100%;height:auto;margin-top:12px;order:3" hidden></canvas>
   </section>
 
@@ -736,6 +736,8 @@
     const fighterGrid=!units&&!releve&&!monthlyBoard?layoutRanking(c,rows,previous,'user'):null;
     const rankGrid=grid||fighterGrid, rankX=rankGrid?.rankX??46;
     if(grid)target.width=grid.width*2;
+    const captureNote=rows.some(p=>p.leagueProvisional||p.bestProvisional||p.memberCountProvisional);
+    if(units)target.height=captureNote?944:932;
     const w=target.width/2,h=target.height/2;
     c.setTransform(2,0,0,2,0,0);
     function rect(x,y,a,b,color){c.fillStyle=color;c.fillRect(x,y,a,b);}
@@ -901,8 +903,10 @@
     if(monthlyBoard){txt((monthlyBoard.final?'Classement définitif':'Aperçu provisoire')+' – relevé du '+monthlyBoard.day,w/2,h-17,10,'#aab7c7');if(rows.some(p=>p.approximate))txt('* Valeur estimée à partir d’un historique incomplet',w/2,h-5,8,'#aab7c7');}
     else{
     if(releve)txt('Évolutions par rapport à la semaine précédente',w/2,h-17,10,'#aab7c7');
-    if(!units&&!releve)txt(monthly?'Mensuel : relevé '+monthly.day+(monthly.complete?'':' — classement incomplet'):'Mensuel : archive indisponible',w/2,h-5,8,'#aab7c7');
-    if(rows.some(p=>p.leagueProvisional||p.bestProvisional||p.memberCountProvisional))txt('* Capture de sécurité',w/2,h-5,8,'#aab7c7');
+    const notes=[];
+    if(!units&&!releve)notes.push(monthly?'Mensuel : relevé '+monthly.day+(monthly.complete?'':' — classement incomplet'):'Mensuel : archive indisponible');
+    if(captureNote)notes.push('* Capture de sécurité');
+    if(notes.length)txt(notes.join('  ·  '),w/2,h-(releve?5:8),8,'#aab7c7');
     }
     target.hidden=false;
     new Set(rows.flatMap(p=>[p.bitmap,p.best?.bitmap,p.muBitmap]).filter(Boolean)).forEach(b=>b.close());
@@ -960,7 +964,7 @@
     text(totalDelta,left+tw+4+dw/2,36,8,p.delta>0?'#64db91':p.delta<0?'#ff8080':'#a5b4c8');
     const max=Math.max(1,...p.bands.map(b=>b.count)),colors=['#8e1526','#c33930','#d65a24','#dca72d','#91a23b','#258a73','#248aa9','#315caa'];
     [...p.bands].reverse().forEach((b,i)=>{
-      const y=53+i*29,w=b.count===0?4:Math.max(6,320*b.count/max);
+      const y=53+i*30,w=b.count===0?4:Math.max(6,320*b.count/max);
       g.fillStyle=colors[i];g.beginPath();g.roundRect(180-w/2,y,w,26,Math.min(3,w/2));g.fill();
       const narrow=w<80, ink=narrow?'#e1efff':'#111111';
       text(b.min===b.max?'★ '+b.min:b.min+'-'+b.max,180,y+7,9,'#ffffff');
