@@ -831,7 +831,7 @@
       const halfRow=releve&&i===5;
       if(halfRow){c.save();c.beginPath();c.rect(10,y,w-20,rh/2);c.clip();}
       rect(10,y,w-20,rh-1,i%2?'#19283a':'#142235');
-      if(monthlyBoard){
+      if(!releve&&i<3){
         const metal=['#ffcc42','#d0dae5','#e49660'][i];
         const fade=c.createLinearGradient(10,y,w/2,y);
         fade.addColorStop(0,metal+'42');
