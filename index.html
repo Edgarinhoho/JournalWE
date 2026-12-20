@@ -185,7 +185,7 @@
     </div>
     <p id="editionCorrection" class="note" hidden style="border-left:3px solid #d5a94e;padding:8px 12px"><strong>Note — Semaine 50 :</strong> les classements des combattants et des UM ont été corrigés manuellement à partir d’un relevé effectué après la clôture hebdomadaire, en raison d’un retard d’actualisation des classements mondiaux. Les images corrigées sont utilisées pour cette édition. Les données statistiques originales restent inchangées ; certaines évolutions de la semaine 51 peuvent donc présenter un léger écart.</p>
     <p><button id="nationalRun">Générer le bandeau</button> <button id="nationalDownload" disabled>Télécharger le PNG</button></p>
-    <p><label>Mot de passe de publication : <input id="publishToken" type="password" autocomplete="off"></label> <button id="rankingPreview">Aperçu des classements</button> <button id="articleRun">Générer l’article hebdomadaire</button></p><p id="articleStatus" role="status" class="note"></p><textarea id="articleText" readonly hidden style="width:100%;min-height:240px"></textarea><p><button id="articleCopy" disabled>Copier l’article complet</button></p>
+    <p><label>Mot de passe de publication : <input id="publishToken" type="password" autocomplete="off"></label> <button id="rankingPreview">Aperçu des classements</button> <button id="articleRun">Générer l’article hebdomadaire</button> <button type="button" id="articleTitleCopy" style="padding:6px 10px;font-size:12px">Copier le titre</button> <span id="articleTitleStatus" class="note" role="status"></span></p><input id="articleTitleText" type="text" readonly hidden aria-label="Titre de l’article hebdomadaire" style="width:100%;margin-bottom:6px"><p id="articleStatus" role="status" class="note"></p><textarea id="articleText" readonly hidden style="width:100%;min-height:240px"></textarea><p><button id="articleCopy" disabled>Copier l’article complet</button></p>
     <p id="nationalStatus" class="note" role="status">En attente.</p>
     <canvas id="nationalCanvas" width="1440" height="600" style="width:100%;height:auto;border-radius:8px" hidden></canvas>
 
@@ -435,6 +435,8 @@
     const number=Math.ceil(((+thursday-Date.UTC(thursday.getUTCFullYear(),0,1))/86400000+1)/7);
     const fmt=(d,opts)=>d.toLocaleDateString('fr-FR',{timeZone:'UTC',...opts});
     $('weekTitle').textContent='Semaine '+number;
+    $('articleTitleText').value='🛡️Bilan hebdo État-Major des armées [Semaine '+String(number).padStart(2,'0')+']';
+    if(clear){$('articleTitleText').hidden=true;$('articleTitleStatus').textContent='';}
     $('weekPeriod').textContent=fmt(start,start.getUTCMonth()===end.getUTCMonth()&&start.getUTCFullYear()===end.getUTCFullYear()?{day:'numeric'}:{day:'numeric',month:'long',...(start.getUTCFullYear()!==end.getUTCFullYear()?{year:'numeric'}:{})})+' au '+fmt(end,{day:'numeric',month:'long',year:'numeric'});
     const live=week===currentEdition();
     $('weekState').textContent=live?'Semaine en cours · Aperçu':'Semaine terminée · Archive à consulter';
@@ -1221,6 +1223,17 @@
       $('articleText').value=lines.join('\n');$('articleText').hidden=false;$('articleCopy').disabled=false;
       setStatus('articleStatus','Article prêt à copier.'+(article.players.some(p=>!p.name&&!p.username)?' Certains pseudonymes sont indisponibles : identifiants abrégés affichés.':'')+(article.players.concat(article.units).some(p=>!p.league||p.leagueProvisional)?' Certaines ligues sont absentes ou provisoires.':'')+profileWarnings(article.players.concat(article.units)));
     }catch(e){setStatus('articleStatus',e.message,true);}finally{button.disabled=false;$('nationalRun').disabled=false;lockEdition('articleRun',false);}
+  });
+  $('articleTitleCopy').addEventListener('click',async()=>{
+    const field=$('articleTitleText');
+    try{
+      await navigator.clipboard.writeText(field.value);
+      field.hidden=true;
+      $('articleTitleStatus').textContent='Titre copié.';
+    }catch{
+      field.hidden=false;field.focus();field.select();
+      $('articleTitleStatus').textContent='Titre prêt à copier.';
+    }
   });
   $('articleCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('articleText').value);setStatus('articleStatus','Article copié.');}catch{setStatus('articleStatus','Copie automatique impossible : sélectionne le texte.',true);}});
 
