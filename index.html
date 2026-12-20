@@ -831,6 +831,14 @@
       const halfRow=releve&&i===5;
       if(halfRow){c.save();c.beginPath();c.rect(10,y,w-20,rh/2);c.clip();}
       rect(10,y,w-20,rh-1,i%2?'#19283a':'#142235');
+      if(monthlyBoard){
+        const metal=['#ffcc42','#d0dae5','#e49660'][i];
+        const fade=c.createLinearGradient(10,y,w/2,y);
+        fade.addColorStop(0,metal+'42');
+        fade.addColorStop(1,metal+'00');
+        rect(10,y,w-20,rh-1,fade);
+        rect(10,y,3,rh-1,metal);
+      }
       txt(i+1,rankX,mid,20,['#e9c66c','#d0dae5','#b97658'][i]||'#fff');
       const previousFR=prior?(prior.rankFR??(previous.findIndex(q=>q[key]===p[key])+1)):null;
       if(!releve&&!monthlyBoard)change(previousFR===null?null:previousFR-(i+1),(rankX)+c.measureText(String(i+1)).width/2+3,mid,false);
