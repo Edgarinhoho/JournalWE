@@ -900,7 +900,7 @@
     if(parkingWeek)c.translate(0,-63);
     if(monthlyBoard){txt((monthlyBoard.final?'Classement définitif':'Aperçu provisoire')+' – relevé du '+monthlyBoard.day,w/2,h-17,10,'#aab7c7');if(rows.some(p=>p.approximate))txt('* Valeur estimée à partir d’un historique incomplet',w/2,h-5,8,'#aab7c7');}
     else{
-    txt('Évolutions par rapport à la semaine précédente',w/2,h-17,10,'#aab7c7');
+    if(releve)txt('Évolutions par rapport à la semaine précédente',w/2,h-17,10,'#aab7c7');
     if(!units&&!releve)txt(monthly?'Mensuel : relevé '+monthly.day+(monthly.complete?'':' — classement incomplet'):'Mensuel : archive indisponible',w/2,h-5,8,'#aab7c7');
     if(rows.some(p=>p.leagueProvisional||p.bestProvisional||p.memberCountProvisional))txt('* Capture de sécurité',w/2,h-5,8,'#aab7c7');
     }
@@ -969,7 +969,7 @@
       g.save();g.translate(x,y+15);g.scale(.5,.5);g.fillStyle=ink;g.beginPath();g.arc(6,2.8,2.8,0,Math.PI*2);g.fill();g.fill(new Path2D('M3.3 6 Q6 4.5 8.7 6 L12 9.5 L10 11 L8.5 9.5 L10 15 L6.8 15 L6 11.5 L5.2 15 L2 15 L3.5 9.5 L2 11 L0 9.5 Z'));g.restore();
       parts.forEach(([t,z,col],j)=>{text(t,x+widths[j]/2,y+19,z,col);x+=widths[j]+(j===0?2:3)});
     });
-    text('Évolutions par rapport à la semaine précédente',180,293,8,'#a5b4c8');c.hidden=false;
+    c.hidden=false;
   }
   // Keep the publication password only for this browser tab's session.
   const publishTokenInput=$('publishToken');
