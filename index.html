@@ -692,14 +692,14 @@
       c.restore();
     });
   }
-  function layoutUnitRanking(c,rows,previous){
-    const gap=15, old=new Map(previous.map(p=>[p.mu,p]));
+  function layoutRanking(c,rows,previous,key='mu'){
+    const gap=15, old=new Map(previous.map(p=>[p[key],p]));
     const millions=n=>(Math.abs(n)/1e6).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+'M';
     const delta=(n,damage=false)=>!Number.isFinite(n)?'—':n===0?'=':(n>0?'+':'-')+(damage?millions(n):Math.abs(n));
     const measure=(t,size,bold=true)=>{c.font=`${bold?'bold ':''}${size}px Arial, sans-serif`;return c.measureText(String(t)).width;};
     const max=(values,min=0)=>Math.max(min,...values);
     const entries=rows.map((p,i)=>{
-      const prior=old.get(p.mu), previousFR=prior?(prior.rankFR??(previous.findIndex(q=>q.mu===p.mu)+1)):null;
+      const prior=old.get(p[key]), previousFR=prior?(prior.rankFR??(previous.findIndex(q=>q[key]===p[key])+1)):null;
       const n=p.memberCount,valid=Number.isInteger(n)&&n>=0,l=p.league;
       return {
         rank:String(i+1), rankDelta:delta(previousFR===null?null:previousFR-(i+1)),
@@ -716,6 +716,7 @@
     const right=(key,size,deltaKey,space)=>max(entries.map(e=>measure(e[key],size)/2+space+measure(e[deltaKey],10,false)),measure('—',size)/2+space+measure('—',10,false));
     const rankX=33, rankEnd=rankX+right('rank',20,'rankDelta',3);
     const unitLeft=rankEnd+gap-9, unitNameEnd=unitLeft+173;
+    if(key==='user')return {rankX,unitLeft};
     const membersX=unitNameEnd+gap+half('members',13), membersEnd=membersX+right('members',13,'membersDelta',3);
     const damageX=membersEnd+gap+half('damage',15), damageEnd=damageX+right('damage',15,'damageDelta',5);
     const worldX=damageEnd+gap+half('world',15), worldEnd=worldX+right('world',15,'worldDelta',5), worldHeader=(damageEnd+gap+worldEnd)/2;
@@ -731,7 +732,9 @@
     const expectedMonthDate=firstMonday?new Date(Date.UTC(publication.getUTCFullYear(),publication.getUTCMonth(),0)):publication;
     const expectedMonth=expectedMonthDate.toISOString().slice(0,7);
     if(!units&&!releve&&monthly&&String(monthly.day).slice(0,7)!==expectedMonth)monthly=null;
-    const c=target.getContext('2d'), grid=units?layoutUnitRanking(c,rows,previous):null;
+    const c=target.getContext('2d'), grid=units?layoutRanking(c,rows,previous):null;
+    const fighterGrid=!units&&!releve&&!monthlyBoard?layoutRanking(c,rows,previous,'user'):null;
+    const rankGrid=grid||fighterGrid, rankX=rankGrid?.rankX??46;
     if(grid)target.width=grid.width*2;
     const w=target.width/2,h=target.height/2;
     c.setTransform(2,0,0,2,0,0);
@@ -759,7 +762,7 @@
     const damageX=monthlyBoard?537:units?grid.damageX:releve?365:310, worldX=units?grid.worldX:releve?488:424, umX=monthlyBoard?351:releve?320:267, leagueX=units?grid.leagueHeader:releve?625:525, leagueBadgeX=releve?600:509, leagueRankX=units?grid.leagueRank:releve?653:553;
     if(monthlyBoard){[['RANG FR',46],['NOM',184],['NIVEAU',307],['UM',413],['DÉGÂTS',damageX],['PALMARÈS',650]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));}
     else{
-    [[releve?'RANG':'RANG FR',units?grid.rankX+1:46],[units?'UNITÉ MILITAIRE':'NOM',units?grid.unitLeft+104:185],['DÉGÂTS',damageX],['RANG MONDE',units?grid.worldHeader:worldX+(!releve?9:0)],[units?'LIGUE UM':'LIGUE HEBDO',units?grid.leagueHeader:leagueX-(!releve?5:0)]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));
+    [[releve?'RANG':'RANG FR',rankGrid?rankX+1:46],[units?'UNITÉ MILITAIRE':'NOM',units?grid.unitLeft+104:fighterGrid?(fighterGrid.unitLeft+31+252)/2:185],['DÉGÂTS',damageX],['RANG MONDE',units?grid.worldHeader:worldX+(!releve?9:0)],[units?'LIGUE UM':'LIGUE HEBDO',units?grid.leagueHeader:leagueX-(!releve?5:0)]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));
     if(releve)txt('NIVEAU',280,74,10,'#c7d4e5');
     if(!units)txt('UM',umX,74,10,'#c7d4e5');
     if(!units&&!releve){const shortMonth=expectedMonthDate.toLocaleDateString('fr-FR',{month:'long',timeZone:'UTC'}).slice(0,3).toUpperCase();txt('DÉG/'+shortMonth,650,74,10,'#c7d4e5');}
@@ -828,10 +831,10 @@
       const halfRow=releve&&i===5;
       if(halfRow){c.save();c.beginPath();c.rect(10,y,w-20,rh/2);c.clip();}
       rect(10,y,w-20,rh-1,i%2?'#19283a':'#142235');
-      txt(i+1,units?grid.rankX:46,mid,20,['#e9c66c','#d0dae5','#b97658'][i]||'#fff');
+      txt(i+1,rankX,mid,20,['#e9c66c','#d0dae5','#b97658'][i]||'#fff');
       const previousFR=prior?(prior.rankFR??(previous.findIndex(q=>q[key]===p[key])+1)):null;
-      if(!releve&&!monthlyBoard)change(previousFR===null?null:previousFR-(i+1),(units?grid.rankX:46)+c.measureText(String(i+1)).width/2+3,mid,false);
-      const diameter=units?30:monthlyBoard?26:24, avatarLeft=units?grid.unitLeft:85, ax=avatarLeft+diameter/2;
+      if(!releve&&!monthlyBoard)change(previousFR===null?null:previousFR-(i+1),(rankX)+c.measureText(String(i+1)).width/2+3,mid,false);
+      const diameter=units?30:monthlyBoard?26:24, avatarLeft=rankGrid?.unitLeft??85, ax=avatarLeft+diameter/2;
       if(p.bitmap){
         const im=p.bitmap, side=Math.min(im.width,im.height);
         c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";c.beginPath();c.arc(ax,mid,diameter/2,0,Math.PI*2);c.clip();
