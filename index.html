@@ -876,7 +876,10 @@
     const top20=!!fighterGrid&&sizes.top===20;
     const monthShift=top20?20:0; // 40 px on the exported canvas
     const nameEnd=top20?255:252;
-    const damageX=monthlyBoard?537:units?grid.damageX:releve?365:top20?316:310, worldX=units?grid.worldX:releve?488:424, umX=monthlyBoard?351:releve?320:top20?270:267, leagueX=units?grid.leagueHeader:releve?625:525, leagueBadgeX=releve?600:509, leagueRankX=units?grid.leagueRank:releve?653:top20?550:553;
+    const legacyReleve=releve&&sizes.top===15;
+    const damageX=monthlyBoard?537:units?grid.damageX:releve?365:top20?316:310, worldX=units?grid.worldX:releve?488:424, umX=monthlyBoard?351:releve?320:top20?270:267, leagueX=units?grid.leagueHeader:releve?625:525;
+    const leagueBadgeX=legacyReleve?600:releve?leagueX-11:509;
+    const leagueRankX=units?grid.leagueRank:legacyReleve?653:leagueBadgeX+(sizes.top===20?41:44);
     if(monthlyBoard){[['RANG FR',46],['NOM',184],['NIVEAU',307],['UM',413],['DÉGÂTS',damageX],['PALMARÈS',650]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));}
     else{
     [[releve?'RANG':'RANG FR',rankGrid?rankX+1:46],[units?'UNITÉ MILITAIRE':'NOM',units?grid.unitLeft+104:fighterGrid?(fighterGrid.unitLeft+31+nameEnd)/2:185],['DÉGÂTS',damageX],['RANG MONDE',units?grid.worldHeader:worldX+(!releve?9:0)],[units?'LIGUE UM':'LIGUE HEBDO',units?grid.leagueHeader:leagueX-(!releve?5:0)]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));
@@ -990,7 +993,7 @@
       if(l){const d=l.division, label=units?(d===15?'♛ ':d>=9?'♦ ':'» ')+(divisions[d]||'—'):'✦ Niv.'+l.levelAvg;
         const tier=Math.floor(d/3),modern=units&&sizes.top===20&&!!divisions[d];
         const color=units?(modern?tierColors:divisionColors)[tier]:'#d5b9ff';
-        if(!units)rect(leagueBadgeX-(releve?29:26),mid-10,releve?58:53,20,'#38294f');
+        if(!units)rect(leagueBadgeX-(legacyReleve?29:26),mid-10,legacyReleve?58:53,20,'#38294f');
         if(units){
           if(modern)drawTier(c,tier,grid.leagueIcon-1,mid);
           else txt(label.split(' ')[0],grid.leagueIcon,mid,11,color);
