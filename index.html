@@ -844,13 +844,16 @@
     }
     if(parkingWeek)c.translate(0,63);
     rect(10,61,w-20,25,'#26384d');
-    const damageX=monthlyBoard?537:units?grid.damageX:releve?365:310, worldX=units?grid.worldX:releve?488:424, umX=monthlyBoard?351:releve?320:267, leagueX=units?grid.leagueHeader:releve?625:525, leagueBadgeX=releve?600:509, leagueRankX=units?grid.leagueRank:releve?653:553;
+    const top20=!!fighterGrid&&sizes.top===20;
+    const monthShift=top20?20:0; // 40 px on the exported canvas
+    const nameEnd=top20?255:252;
+    const damageX=monthlyBoard?537:units?grid.damageX:releve?365:top20?316:310, worldX=units?grid.worldX:releve?488:424, umX=monthlyBoard?351:releve?320:top20?270:267, leagueX=units?grid.leagueHeader:releve?625:525, leagueBadgeX=releve?600:509, leagueRankX=units?grid.leagueRank:releve?653:top20?550:553;
     if(monthlyBoard){[['RANG FR',46],['NOM',184],['NIVEAU',307],['UM',413],['DÉGÂTS',damageX],['PALMARÈS',650]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));}
     else{
-    [[releve?'RANG':'RANG FR',rankGrid?rankX+1:46],[units?'UNITÉ MILITAIRE':'NOM',units?grid.unitLeft+104:fighterGrid?(fighterGrid.unitLeft+31+252)/2:185],['DÉGÂTS',damageX],['RANG MONDE',units?grid.worldHeader:worldX+(!releve?9:0)],[units?'LIGUE UM':'LIGUE HEBDO',units?grid.leagueHeader:leagueX-(!releve?5:0)]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));
+    [[releve?'RANG':'RANG FR',rankGrid?rankX+1:46],[units?'UNITÉ MILITAIRE':'NOM',units?grid.unitLeft+104:fighterGrid?(fighterGrid.unitLeft+31+nameEnd)/2:185],['DÉGÂTS',damageX],['RANG MONDE',units?grid.worldHeader:worldX+(!releve?9:0)],[units?'LIGUE UM':'LIGUE HEBDO',units?grid.leagueHeader:leagueX-(!releve?5:0)]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));
     if(releve)txt('NIVEAU',280,74,10,'#c7d4e5');
     if(!units)txt('UM',umX,74,10,'#c7d4e5');
-    if(!units&&!releve){const shortMonth=expectedMonthDate.toLocaleDateString('fr-FR',{month:'long',timeZone:'UTC'}).slice(0,3).toUpperCase();txt('DÉG/'+shortMonth,650,74,10,'#c7d4e5');}
+    if(!units&&!releve){const shortMonth=expectedMonthDate.toLocaleDateString('fr-FR',{month:'long',timeZone:'UTC'}).slice(0,3).toUpperCase();txt('DÉG/'+shortMonth,650-monthShift,74,10,'#c7d4e5');}
     if(units){c.save();c.translate(grid.membersX,74);c.scale(.65,.57);c.translate(-16,-16);c.fillStyle='#c7d4e5';c.beginPath();c.arc(16,6,4,0,Math.PI*2);c.fill();c.fill(new Path2D('M10 12 Q16 10 22 12 L25 20 L21 21 L20 17 L20 30 H17 L16 22 L15 30 H12 V17 L11 21 L7 20Z'));c.restore();}
     if(units)txt('MEILLEUR COMBATTANT',grid.bestHeader,74,10,'#c7d4e5');
     }
@@ -935,13 +938,13 @@
         c.drawImage(im,(im.width-side)/2,(im.height-side)/2,side,side,ax-diameter/2,mid-diameter/2,diameter,diameter);c.restore();
       }
       const name=p.name||p.username||('ID '+String(p[key]).slice(-8)), nx=avatarLeft+slot+(units?5:7);
-      paintName(p,nx,mid,monthlyBoard?280:units?grid.unitNameEnd:252);
+      paintName(p,nx,mid,monthlyBoard?280:units?grid.unitNameEnd:nameEnd);
       if(releve||monthlyBoard)txt(Number.isInteger(p.playerLevel)?p.playerLevel:'—',monthlyBoard?307:280,mid,14,Number.isInteger(p.playerLevel)?'#fff':'#aab7c7');
       if(units){const n=p.memberCount,valid=Number.isInteger(n)&&n>=0;txt(valid?String(n)+(p.memberCountProvisional?'*':''):'—',grid.membersX,mid,13,valid?'#fff':'#aab7c7');change(valid&&Number.isInteger(prior?.memberCount)?n-prior.memberCount:null,grid.membersX+c.measureText(valid?String(n)+(p.memberCountProvisional?'*':''):'—').width/2+3,mid,false);}
       if(!units&&p.muBitmap){const im=p.muBitmap,scale=(releve?20:slot)/Math.max(im.width,im.height);c.drawImage(im,umX-im.width*scale/2,mid-im.height*scale/2,im.width*scale,im.height*scale);}
       if(monthlyBoard){if(p.muName)txt(p.muName,369,mid,12,'#fff','left',true,116,false,true);else if(!p.muBitmap)txt('—',413,mid,12,'#aab7c7');}
       const damageText=millions(p.value)+(monthlyBoard&&p.approximate?'*':''), rankText='#'+p.rank;
-      txt(damageText,units?grid.damageRight:damageX,mid,15,'#fff',units?'right':'center',true,monthlyBoard?100:fighterGrid?56:Infinity);if(!monthlyBoard)change(prior? p.value-prior.value:null,units?grid.damageEnd:damageX+c.measureText(damageText).width/2+5,mid,true);
+      txt(damageText,units?grid.damageRight:damageX,mid,15,'#fff',units?'right':'center',true,monthlyBoard?100:top20?60:fighterGrid?56:Infinity);if(!monthlyBoard)change(prior? p.value-prior.value:null,units?grid.damageEnd:damageX+Math.min(top20?60:Infinity,c.measureText(damageText).width)/2+5,mid,true);
       if(monthlyBoard){(p.trophies||[]).slice(0,3).forEach((n,j)=>{if(Number.isInteger(n)&&n>0)paintMonthlyTrophy(618+j*32,mid,n,j);});return;}
       const worldDelta=prior&&Number.isFinite(prior.rank)?prior.rank-p.rank:null;
       if(units){
@@ -959,12 +962,13 @@
         txt('#'+l.rank+(p.leagueProvisional?'*':''),leagueRankX,mid,12,l.rank===1?'#e9c66c':'#fff',units?'left':'center');
       }else txt('—',leagueX,mid,13,'#aab7c7');
       if(!units&&!releve){
+        c.save();c.translate(-monthShift,0);
         const m=monthly?.rows?.[p.user];
         if(m){
           // Keep the original layout for archived editions through S51.
           const compact=+date>=Date.UTC(2026,11,21);
           const winner=m.rank===1&&monthly.complete;
-          txt(millions(m.value).replace(/ M$/,'M'),compact?650:620,mid,13,'#fff',compact?'right':'center',true,compact?68:Infinity);
+          txt(millions(m.value).replace(/ M$/,'M'),compact?650:620,mid,13,'#fff',compact?'right':'center',true,compact?60:Infinity);
           const rankX=!compact?672:winner?670:m.rank>=100?654:657;
           txt('#'+m.rank,rankX,mid,12,['','#e9c66c','#d0dae5','#b97658'][m.rank]||'#fff',compact?'left':'center');
           change(m.delta,compact?rankX+c.measureText('#'+m.rank).width+5:692,mid,false);
@@ -974,6 +978,7 @@
             c.restore();
           }
         }else txt('—',650,mid,13,'#aab7c7');
+        c.restore();
       }
       if(units){const b=p.best;if(b){if(b.bitmap){const im=b.bitmap,s=Math.min(im.width,im.height);c.save();c.beginPath();c.arc(grid.bestLeft+13,mid,13,0,Math.PI*2);c.clip();c.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,grid.bestLeft,mid-13,26,26);c.restore();}paintName(b,grid.bestName,mid,grid.bestNameEnd);txt(millions(b.value),grid.bestDamage,mid,13,'#fff','right');if(p.bestProvisional)txt('*',grid.bestDamage,mid,13,'#fff','left');}else txt('—',grid.bestHeader,mid,13,'#aab7c7');}
       if(halfRow)c.restore();
