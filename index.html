@@ -983,9 +983,10 @@
         rect(10,y,w-20,rh-1,fade);
         rect(10,y,3,rh-1,metal);
       }
-      txt(i+1,rankX,mid,20,['#e9c66c','#d0dae5','#b97658'][i]||'#fff');
+      txt(i+1,youth?29:rankX,mid,20,['#e9c66c','#d0dae5','#b97658'][i]||'#fff');
       const previousFR=prior?(prior.rankFR??(previous.findIndex(q=>q[key]===p[key])+1)):null;
-      if(!releve&&!monthlyBoard)change(previousFR===null?null:previousFR-(i+1),(rankX)+c.measureText(String(i+1)).width/2+3,mid,false);
+      if(youth)change(Number.isInteger(prior?.releveRank)?prior.releveRank-(i+1):null,38,mid,false);
+      else if(!releve&&!monthlyBoard)change(previousFR===null?null:previousFR-(i+1),(rankX)+c.measureText(String(i+1)).width/2+3,mid,false);
       const slot=units?30:monthlyBoard?26:24, avatarLeft=youth?67:rankGrid?.unitLeft??85, ax=avatarLeft+slot/2;
       const diameter=!units&&!monthlyBoard&&sizes.top===20?28:slot;
       if(p.bitmap){
