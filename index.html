@@ -991,7 +991,7 @@
         if(units){
           if(modern)drawTier(c,tier,grid.leagueIcon-1,mid);
           else txt(label.split(' ')[0],grid.leagueIcon,mid,11,color);
-          txt(divisions[d]||'\u2014',grid.leagueName,mid,11,color,'left',true,76);}else txt(label,leagueBadgeX,mid,11,color,'center',true,94);
+          txt(divisions[d]||'\u2014',grid.leagueName-(modern ? 0.5 : 0),mid,11,color,'left',true,76);}else txt(label,leagueBadgeX,mid,11,color,'center',true,94);
         txt('#'+l.rank+(p.leagueProvisional?'*':''),leagueRankX,mid,12,l.rank===1?'#e9c66c':'#fff',units?'left':'center');
       }else txt('—',leagueX,mid,13,'#aab7c7');
       if(!units&&!releve){
