@@ -1001,8 +1001,11 @@
     if(parkingWeek)c.translate(0,-63);
     if(monthlyBoard){txt((monthlyBoard.final?'Classement définitif':'Aperçu provisoire')+' – relevé du '+monthlyBoard.day,w/2,h-17,10,'#aab7c7');if(rows.some(p=>p.approximate))txt('* Valeur estimée à partir d’un historique incomplet',w/2,h-5,8,'#aab7c7');}
     else{
-    if(releve)txt(rows.every(p=>!p.league)?'Ligues hebdomadaires indisponibles pour cette semaine':'Évolutions par rapport à la semaine précédente',w/2,h-17,10,'#aab7c7');
+    const evolution='Évolutions par rapport à la semaine précédente';
+    const noLeagues=releve&&rows.every(p=>!p.league);
+    if(noLeagues||(releve&&sizes.top===15))txt(noLeagues?'Ligues hebdomadaires indisponibles pour cette semaine':evolution,w/2,h-17,10,'#aab7c7');
     const notes=[];
+    if(!units&&!releve&&sizes.top===20)notes.push(evolution);
     if(!units&&!releve)notes.push(monthly?'Mensuel : relevé '+monthly.day+(monthly.complete?'':' — classement incomplet'):'Mensuel : archive indisponible');
     if(captureNote)notes.push('* Capture de sécurité');
     if(notes.length)txt(notes.join('  ·  '),w/2,h-(releve?5:8),8,'#aab7c7');
