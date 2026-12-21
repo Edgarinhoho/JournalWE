@@ -800,10 +800,12 @@
       c.restore();
     });
   }
+  const millionValue=n=>(Math.abs(n)/1e6).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
   function layoutRanking(c,rows,previous,key='mu',perMember=false){
     const gap=perMember?10:15, old=new Map(previous.map(p=>[p[key],p]));
-    const millions=n=>(Math.abs(n)/1e6).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' M';
-    const delta=(n,damage=false)=>!Number.isFinite(n)?'—':n===0?'=':(n>0?'+':'-')+(damage?millions(n):Math.abs(n));
+    const millions=n=>millionValue(n)+' M';
+    const totalDamage=perMember?millionValue:millions;
+    const delta=(n,damage=false)=>!Number.isFinite(n)?'—':n===0?'=':(n>0?'+':'-')+(damage?totalDamage(n):Math.abs(n));
     const measure=(t,size,bold=true)=>{c.font=`${bold?'bold ':''}${size}px Arial, sans-serif`;return c.measureText(String(t)).width;};
     const max=(values,min=0)=>Math.max(min,...values);
     const entries=rows.map((p,i)=>{
@@ -813,7 +815,7 @@
         rank:String(i+1), rankDelta:delta(previousFR===null?null:previousFR-(i+1)),
         members:valid?String(n)+(p.memberCountProvisional?'*':''):'—',
         membersDelta:delta(valid&&Number.isInteger(prior?.memberCount)?n-prior.memberCount:null),
-        damage:millions(p.value),damageDelta:delta(prior?p.value-prior.value:null,true),
+        damage:totalDamage(p.value),damageDelta:delta(prior?p.value-prior.value:null,true),
         world:'#'+p.rank,worldDelta:delta(prior&&Number.isFinite(prior.rank)?prior.rank-p.rank:null),
         league:l?(divisions[l.division]||'—'):'—',
         leagueRank:l?'#'+l.rank+(p.leagueProvisional?'*':''):'—',
@@ -884,8 +886,10 @@
     const leagueBadgeX=legacyReleve?600:releve?leagueX-11:509;
     const leagueRankX=units?grid.leagueRank:legacyReleve?653:leagueBadgeX+(sizes.top===20?41:44);
     const key=units?'mu':'user', old=new Map(previous.map(p=>[p[key],p])), rh=units?37:parkingWeek?27.8:32;
-    const millions=n=>(Math.abs(n)/1e6).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+(monthlyBoard||releve?'M':' M');
-    function deltaLabel(n,damage){return !Number.isFinite(n)?'—':n===0?'=':(n>0?'+':'-')+(damage?millions(n):Math.abs(n));}
+    const millions=n=>millionValue(n)+(monthlyBoard||releve?'M':' M');
+    const unitMillions=units&&sizes.top===20;
+    const totalDamage=unitMillions?millionValue:millions;
+    function deltaLabel(n,damage){return !Number.isFinite(n)?'—':n===0?'=':(n>0?'+':'-')+(damage?totalDamage(n):Math.abs(n));}
     function change(n,x,y,damage){const valid=Number.isFinite(n);txt(deltaLabel(n,damage),x,y,10,!valid||n===0?'#aab7c7':n>0?'#70dc9c':'#ff858d',units&&damage?'right':'left');}
     let worldCenter=units?grid.worldHeader:worldX+(releve?0:9);
     let worldRight=units?grid.worldRight:youth?548:500;
@@ -922,7 +926,7 @@
     }
     if(monthlyBoard){[['RANG FR',46],['NOM',184],['NIVEAU',307],['UM',413],['DÉGÂTS',damageX],['PALMARÈS',650]].forEach(([t,x])=>columnTitle(t,x));}
     else{
-    [[releve?'RANG':'RANG FR',rankGrid?rankX+1:rankX],[units?'UNITÉ MILITAIRE':'NOM',units?grid.unitLeft+104:fighterGrid?(fighterGrid.unitLeft+31+nameEnd)/2:youth?155:185],['DÉGÂTS',damageX],['RANG MONDE',worldCenter],[units?'LIGUE UM':'LIGUE HEBDO',units?grid.leagueHeader:leagueX-(!releve?5:0)]].forEach(([t,x])=>columnTitle(t,x));
+    [[releve?'RANG':'RANG FR',rankGrid?rankX+1:rankX],[units?'UNITÉ MILITAIRE':'NOM',units?grid.unitLeft+104:fighterGrid?(fighterGrid.unitLeft+31+nameEnd)/2:youth?155:185],[unitMillions?'DÉGÂTS (M)':'DÉGÂTS',unitMillions?(grid.membersX+grid.averageX)/2:damageX],['RANG MONDE',worldCenter],[units?'LIGUE UM':'LIGUE HEBDO',units?grid.leagueHeader:leagueX-(!releve?5:0)]].forEach(([t,x])=>columnTitle(t,x));
     if(releve)columnTitle('NIVEAU',youth?278:280);
     if(!units)columnTitle('UM',umX);
     if(!units&&!releve){const shortMonth=expectedMonthDate.toLocaleDateString('fr-FR',{month:'long',timeZone:'UTC'}).slice(0,3).toUpperCase();columnTitle('DÉG/'+shortMonth,650-monthShift);}
@@ -1018,7 +1022,7 @@
       if(units){const n=p.memberCount,valid=Number.isInteger(n)&&n>=0;txt(valid?String(n)+(p.memberCountProvisional?'*':''):'—',grid.membersX,mid,13,valid?'#fff':'#aab7c7');change(valid&&Number.isInteger(prior?.memberCount)?n-prior.memberCount:null,grid.membersX+c.measureText(valid?String(n)+(p.memberCountProvisional?'*':''):'—').width/2+3,mid,false);}
       if(!units&&p.muBitmap){const im=p.muBitmap,scale=(youth?diameter:releve?20:slot)/Math.max(im.width,im.height);c.drawImage(im,umX-im.width*scale/2,mid-im.height*scale/2,im.width*scale,im.height*scale);}
       if(monthlyBoard){if(p.muName)txt(p.muName,369,mid,12,'#fff','left',true,116,false,true);else if(!p.muBitmap)txt('—',413,mid,12,'#aab7c7');}
-      const damageText=millions(p.value)+(monthlyBoard&&p.approximate?'*':''), rankText='#'+p.rank;
+      const damageText=totalDamage(p.value)+(monthlyBoard&&p.approximate?'*':''), rankText='#'+p.rank;
       if(youth){
         const damageRight=damageX+6;
         txt(damageText,damageRight,mid,15,'#fff','right',true,68);
