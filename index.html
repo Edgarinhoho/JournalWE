@@ -490,7 +490,11 @@
       details.hidden=!list.children.length;
       $('archiveSummary').textContent='Contrôles réussis ('+list.children.length+'/'+data.checks.length+')';
       $('archiveTime').textContent='Vérifié à '+new Date().toLocaleTimeString('fr-FR')+(pending?' · Actualisation automatique dans 5 min':'');
-      if(pending)refreshTimer=setTimeout(checkArchives,300000);
+      const preparing=!problems.length && !data.preparedAt && week>='2026-12-21' &&
+        week===weekShift(currentEdition(),-7) && new Date().getUTCDay()===1;
+      if(data.preparedAt)$('archiveTime').textContent+=' · Données de l’article préparées à '+new Date(data.preparedAt).toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris'})+' (Paris)';
+      if(preparing)$('archiveTime').textContent+=' · Préparation automatique en attente. Génération manuelle disponible.';
+      if(pending||preparing)refreshTimer=setTimeout(checkArchives,300000);
     }catch{
       if(request!==statusRequest)return;
       show('checking','Vérification indisponible');
@@ -1429,7 +1433,7 @@
         setStatus('articleStatus','Génération annulée. Réessaie après la fin du relevé mensuel.');
         return;
       }
-      const archive=await postToWorker({action:'nationalWeek',weekStart:week});
+      const archive=article.previousNational?{previous:article.previousNational}:await postToWorker({action:'nationalWeek',weekStart:week});
       setStatus('articleStatus','Recherche des profils, avatars et polices…');
       const releve=await drawArchivedRankings(article,week);
       await drawNational(article.national,archive.previous||(week==='2026-11-23'?baseline:null),new Date(week+'T00:00:00Z'));
