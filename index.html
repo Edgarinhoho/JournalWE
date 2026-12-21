@@ -185,7 +185,7 @@
     </div>
     <p id="editionCorrection" class="note" hidden style="border-left:3px solid #d5a94e;padding:8px 12px"><strong>Note — Semaine 50 :</strong> les classements des combattants et des UM ont été corrigés manuellement à partir d’un relevé effectué après la clôture hebdomadaire, en raison d’un retard d’actualisation des classements mondiaux. Les images corrigées sont utilisées pour cette édition. Les données statistiques originales restent inchangées ; certaines évolutions de la semaine 51 peuvent donc présenter un léger écart.</p>
     <p><button id="nationalRun">Générer le bandeau</button> <button id="nationalDownload" disabled>Télécharger le PNG</button></p>
-    <p><label>Mot de passe de publication : <input id="publishToken" type="password" autocomplete="off"></label> <button id="rankingPreview">Aperçu des classements</button> <button id="articleRun">Générer l’article hebdomadaire</button> <button type="button" id="articleTitleCopy" style="padding:6px 10px;font-size:12px">Copier le titre</button> <span id="articleTitleStatus" class="note" role="status"></span></p><input id="articleTitleText" type="text" readonly hidden aria-label="Titre de l’article hebdomadaire" style="width:100%;margin-bottom:6px"><p id="articleStatus" role="status" class="note"></p><div id="articleTextLinks" hidden></div><textarea id="articleText" readonly hidden style="width:100%;min-height:240px"></textarea><p><button id="articleCopy" disabled>Copier le Markdown</button></p>
+    <p><label>Mot de passe de publication : <input id="publishToken" type="password" autocomplete="off"></label> <button id="rankingPreview">Aperçu des classements</button> <button id="articleRun">Générer l’article hebdomadaire</button> <button type="button" id="articleTitleCopy" style="padding:6px 10px;font-size:12px">Copier le titre</button> <span id="articleTitleStatus" class="note" role="status"></span></p><input id="articleTitleText" type="text" readonly hidden aria-label="Titre de l’article hebdomadaire" style="width:100%;margin-bottom:6px"><p id="articleStatus" role="status" class="note"></p><div id="articleTextLinks" hidden></div><textarea id="articleText" readonly hidden style="width:100%;min-height:240px"></textarea><p><button id="articleCopy" disabled>Copier l’article complet (Markdown)</button></p>
     <p id="nationalStatus" class="note" role="status">En attente.</p>
     <canvas id="nationalCanvas" width="1440" height="600" style="width:100%;height:auto;border-radius:8px" hidden></canvas>
 
@@ -195,10 +195,10 @@
       <canvas id="territoryCanvas" width="1440" height="1200" style="width:100%;height:auto" hidden></canvas>
     </div>
     <img id="correctedUnits" alt="Classement corrigé des unités militaires" style="width:100%;height:auto;margin-top:12px" hidden>
-    <img id="correctedPlayers" alt="Classement corrigé des combattants" style="width:100%;height:auto;margin-top:12px" hidden>
     <canvas id="unitsCanvas" width="1718" height="932" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
+    <canvas id="releveCanvas" width="1440" height="572" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
+    <img id="correctedPlayers" alt="Classement corrigé des combattants" style="width:100%;height:auto;margin-top:12px" hidden>
     <canvas id="playersCanvas" width="1440" height="1164" style="width:100%;height:auto;margin-top:12px" hidden></canvas>
-    <canvas id="releveCanvas" width="1440" height="572" style="width:100%;height:auto;margin-top:12px;order:3" hidden></canvas>
   </section>
 
   <section class="panel" id="monthlyEdition">
@@ -1202,6 +1202,14 @@
   }
   $('monthlyPreview').addEventListener('click',()=>runMonthly(false));
   $('monthlyPublish').addEventListener('click',()=>runMonthly(true));
+  function articleMarkdown(banners,urls){
+    return banners.map(([,label],i)=>{
+      const url=urls[i].trim();
+      if(!/^https:\/\/[^\s()<>\[\]\\]+$/i.test(url))throw Error('Lien image invalide pour '+label);
+      return `![${label}](${url})`;
+    }).join('\n\n');
+  }
+
   function imageLinks(field,banners,filename){
     const box=$(field+'Links');
     const note=document.createElement('p');
@@ -1289,17 +1297,17 @@
         if(!$('pyramidCanvas').hidden)panels.push([$('pyramidCanvas'),'Pyramide des niveaux']);
         if(!$('territoryCanvas').hidden)panels.push([$('territoryCanvas'),'Situation territoriale']);
       }
-      const banners=[[canvas,'État-major'],...panels,[$('unitsCanvas'),'Les unités militaires'],[$('playersCanvas'),'Le temple des combattants']];
+      const banners=[[canvas,'État-major'],...panels,[$('unitsCanvas'),'Les unités militaires']];
       if(releve.length)banners.push([$('releveCanvas'),'La Relève – Top 5,5']);
+      banners.push([$('playersCanvas'),'Le temple des combattants']);
       for(const [target,label] of banners){
-        if(week==='2026-12-07' && correctedS50[target.id]){images.push(`![${label}](${correctedS50[target.id]})`);continue;}
+        if(week==='2026-12-07' && correctedS50[target.id]){images.push(correctedS50[target.id]);continue;}
         setStatus('articleStatus','Hébergement ImgBB : '+label+'…');
         const result=await postToWorker({action:'publishBanner',weekStart:week,token,image:target.toDataURL('image/png').split(',')[1]});
-        images.push(`![${label}](${result.url})`);
+        images.push(result.url);
       }
-      const lines=images.join('\n\n').split('\n');
       setStatus('pyramidStatus',$('pyramidCanvas').hidden?'Archive citoyens indisponible : pyramide non publiée.':'Pyramide issue de l’archive hebdomadaire.');
-      $('articleText').value=lines.join('\n');imageLinks('articleText',banners,week==='2026-12-07'?null:'JournalWE-'+week+'.png');$('articleText').hidden=false;$('articleCopy').disabled=false;
+      $('articleText').value=articleMarkdown(banners,images);imageLinks('articleText',banners,week==='2026-12-07'?null:'JournalWE-'+week+'.png');$('articleText').hidden=false;$('articleCopy').disabled=false;
       const missing=[];
       if($('pyramidCanvas').hidden)missing.push('Pyramide des niveaux : archive incomplète ou indisponible.');
       if(!releve.length)missing.push('La Relève : '+(article.releveReason||'archive indisponible.'));
@@ -1318,7 +1326,18 @@
       $('articleTitleStatus').textContent='Titre prêt à copier.';
     }
   });
-  $('articleCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('articleText').value);setStatus('articleStatus','Article copié.');}catch{setStatus('articleStatus','Copie automatique impossible : sélectionne le texte.',true);}});
+  $('articleCopy').addEventListener('click',async()=>{
+    const field=$('articleText');
+    try{
+      await navigator.clipboard.writeText(field.value);
+      setStatus('articleStatus','Markdown copié. Colle le bloc directement dans WarEra.');
+    }catch{
+      field.focus();
+      field.select();
+      setStatus('articleStatus','Bloc Markdown sélectionné. Choisis « Copier » puis colle dans WarEra.');
+    }
+  });
+
 
   const donationWeek = getCurrentWeekRange();
 
