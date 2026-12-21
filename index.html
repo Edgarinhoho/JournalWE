@@ -949,7 +949,21 @@
         if(units){txt(label.split(' ')[0],grid.leagueIcon,mid,11,color);txt(divisions[d]||'\u2014',grid.leagueName,mid,11,color,'left',true,76);}else txt(label,leagueBadgeX,mid,11,color,'center',true,94);
         txt('#'+l.rank+(p.leagueProvisional?'*':''),leagueRankX,mid,12,l.rank===1?'#e9c66c':'#fff',units?'left':'center');
       }else txt('—',leagueX,mid,13,'#aab7c7');
-      if(!units&&!releve){const m=monthly?.rows?.[p.user];if(m){txt(millions(m.value).replace(/ M$/,'M'),620,mid,13);txt('#'+m.rank,672,mid,12,['','#e9c66c','#d0dae5','#b97658'][m.rank]||'#fff');change(m.delta,692,mid,false);if(m.rank===1&&monthly.complete){c.save();c.fillStyle='#e9c66c';c.strokeStyle='#e9c66c';c.lineWidth=1;c.beginPath();c.moveTo(651,mid-5);c.lineTo(659,mid-5);c.lineTo(658,mid);c.quadraticCurveTo(655,mid+4,652,mid);c.closePath();c.fill();c.strokeRect(649,mid-4,3,4);c.strokeRect(658,mid-4,3,4);c.fillRect(654,mid+2,2,3);c.fillRect(652,mid+5,6,1);c.restore();}}else txt('—',650,mid,13,'#aab7c7');}
+      if(!units&&!releve){
+        const m=monthly?.rows?.[p.user];
+        if(m){
+          const winner=m.rank===1&&monthly.complete;
+          txt(millions(m.value).replace(/ M$/,'M'),650,mid,13,'#fff','right',true,68);
+          const rankX=winner?670:m.rank>=100?654:657;
+          txt('#'+m.rank,rankX,mid,12,['','#e9c66c','#d0dae5','#b97658'][m.rank]||'#fff','left');
+          change(m.delta,rankX+c.measureText('#'+m.rank).width+5,mid,false);
+          if(winner){
+            c.save();c.translate(6,0);
+            c.fillStyle='#e9c66c';c.strokeStyle='#e9c66c';c.lineWidth=1;c.beginPath();c.moveTo(651,mid-5);c.lineTo(659,mid-5);c.lineTo(658,mid);c.quadraticCurveTo(655,mid+4,652,mid);c.closePath();c.fill();c.strokeRect(649,mid-4,3,4);c.strokeRect(658,mid-4,3,4);c.fillRect(654,mid+2,2,3);c.fillRect(652,mid+5,6,1);
+            c.restore();
+          }
+        }else txt('—',650,mid,13,'#aab7c7');
+      }
       if(units){const b=p.best;if(b){if(b.bitmap){const im=b.bitmap,s=Math.min(im.width,im.height);c.save();c.beginPath();c.arc(grid.bestLeft+13,mid,13,0,Math.PI*2);c.clip();c.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,grid.bestLeft,mid-13,26,26);c.restore();}paintName(b,grid.bestName,mid,grid.bestNameEnd);txt(millions(b.value),grid.bestDamage,mid,13,'#fff','right');if(p.bestProvisional)txt('*',grid.bestDamage,mid,13,'#fff','left');}else txt('—',grid.bestHeader,mid,13,'#aab7c7');}
       if(halfRow)c.restore();
     });
