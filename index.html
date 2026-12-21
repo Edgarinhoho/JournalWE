@@ -642,6 +642,35 @@
 
   const divisions=['Bronze III','Bronze II','Bronze I','Silver III','Silver II','Silver I','Gold III','Gold II','Gold I','Platinum III','Platinum II','Platinum I','Diamond III','Diamond II','Diamond I','Master'];
   const divisionColors=['#c99870','#b7c8db','#eac56c','#9dd4bb','#9dbfff','#cfadff'];
+  // WarEra tier palette and 24-unit symbols, shared by steps I, II and III.
+  const tierColors=['#C2BEBD','#ACC4C9','#D1BD97','#98CEB1','#9EBFFF','#C9AFFD'];
+  function drawTier(c,tier,x,y){
+    c.save();
+    c.translate(x,y);
+    c.scale(.5,.5);
+    c.translate(-12,-12);
+    c.fillStyle=tierColors[tier];
+    if(tier<3){
+      c.translate(0,-3*tier);
+      for(let i=0;i<=tier;i++){
+        c.fill(new Path2D('M6 14L12 8L18 14L16.59 15.41L12 10.83L7.41 15.41Z'));
+        c.translate(0,6);
+      }
+    }else if(tier===3){
+      c.translate(12,12);c.rotate(Math.PI/4);
+      const half=4*Math.SQRT2+2;
+      c.beginPath();c.roundRect(-half,-half,2*half,2*half,2);c.fill();
+    }else if(tier===4){
+      c.fill(new Path2D('M6 2H18L22 8L12 22L2 8Z'));
+    }else{
+      c.fill(new Path2D('M4.5 16L2.8 8.8L6.5 12.5L8 7.6L10.2 11.2L12 5.6L13.8 11.2L16 7.6L17.5 12.5L21.2 8.8L19.5 16Z'));
+      for(const [cx,cy] of [[2.8,7.8],[8,6.6],[12,4.5],[16,6.6],[21.2,7.8]]){
+        c.beginPath();c.arc(cx,cy,1.35,0,Math.PI*2);c.fill();
+      }
+      c.beginPath();c.roundRect(4.5,17.5,15,2.5,1);c.fill();
+    }
+    c.restore();
+  }
   // Only known, explicitly supported fonts are requested from Google Fonts.
   // Validate font family names before requesting the exact API font.
   const supportedFonts = new Set(["Saira", "Caesar Dressing", "Kode Mono", "Lacquer", "Pixelify Sans", "Skranji", "Texturina", "Tiny5", "Black Ops One", "Orbitron", "Audiowide", "Michroma", "Silkscreen", "VT323", "Monoton", "Bangers", "Bungee", "Permanent Marker", "Rock Salt", "Creepster", "Metal Mania", "Pirata One", "MedievalSharp", "Cinzel Decorative", "Special Elite"]);
@@ -956,9 +985,13 @@
       }else{txt(rankText,worldX,mid,15);change(worldDelta,worldX+c.measureText(rankText).width/2+5,mid,false);}
       const l=p.league;
       if(l){const d=l.division, label=units?(d===15?'♛ ':d>=9?'♦ ':'» ')+(divisions[d]||'—'):'✦ Niv.'+l.levelAvg;
-        const color=units?divisionColors[d===15?5:Math.floor(d/3)]:'#d5b9ff';
+        const tier=Math.floor(d/3),modern=units&&sizes.top===20&&!!divisions[d];
+        const color=units?(modern?tierColors:divisionColors)[tier]:'#d5b9ff';
         if(!units)rect(leagueBadgeX-(releve?29:26),mid-10,releve?58:53,20,'#38294f');
-        if(units){txt(label.split(' ')[0],grid.leagueIcon,mid,11,color);txt(divisions[d]||'\u2014',grid.leagueName,mid,11,color,'left',true,76);}else txt(label,leagueBadgeX,mid,11,color,'center',true,94);
+        if(units){
+          if(modern)drawTier(c,tier,grid.leagueIcon-1,mid);
+          else txt(label.split(' ')[0],grid.leagueIcon,mid,11,color);
+          txt(divisions[d]||'\u2014',grid.leagueName,mid,11,color,'left',true,76);}else txt(label,leagueBadgeX,mid,11,color,'center',true,94);
         txt('#'+l.rank+(p.leagueProvisional?'*':''),leagueRankX,mid,12,l.rank===1?'#e9c66c':'#fff',units?'left':'center');
       }else txt('—',leagueX,mid,13,'#aab7c7');
       if(!units&&!releve){
