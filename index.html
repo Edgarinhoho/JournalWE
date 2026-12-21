@@ -1008,9 +1008,9 @@
           const compact=+date>=Date.UTC(2026,11,21);
           const winner=m.rank===1&&monthly.complete;
           txt(millions(m.value).replace(/ M$/,'M'),compact?650:620,mid,13,'#fff',compact?'right':'center',true,compact?60:Infinity);
-          const rankX=!compact?672:winner?670:m.rank>=100?654:657;
-          txt('#'+m.rank,rankX,mid,12,['','#e9c66c','#d0dae5','#b97658'][m.rank]||'#fff',compact?'left':'center');
-          change(m.delta,compact?rankX+c.measureText('#'+m.rank).width+5:692,mid,false);
+          const rankX=compact?684:672;
+          txt('#'+m.rank,rankX,mid,12,['','#e9c66c','#d0dae5','#b97658'][m.rank]||'#fff',compact?'right':'center');
+          change(m.delta,compact?rankX+5:692,mid,false);
           if(winner){
             c.save();if(compact)c.translate(6,0);
             c.fillStyle='#e9c66c';c.strokeStyle='#e9c66c';c.lineWidth=1;c.beginPath();c.moveTo(651,mid-5);c.lineTo(659,mid-5);c.lineTo(658,mid);c.quadraticCurveTo(655,mid+4,652,mid);c.closePath();c.fill();c.strokeRect(649,mid-4,3,4);c.strokeRect(658,mid-4,3,4);c.fillRect(654,mid+2,2,3);c.fillRect(652,mid+5,6,1);
