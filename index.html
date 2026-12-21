@@ -904,7 +904,7 @@
     if(parkingWeek)c.translate(0,-63);
     if(monthlyBoard){txt((monthlyBoard.final?'Classement définitif':'Aperçu provisoire')+' – relevé du '+monthlyBoard.day,w/2,h-17,10,'#aab7c7');if(rows.some(p=>p.approximate))txt('* Valeur estimée à partir d’un historique incomplet',w/2,h-5,8,'#aab7c7');}
     else{
-    if(releve)txt('Évolutions par rapport à la semaine précédente',w/2,h-17,10,'#aab7c7');
+    if(releve)txt(rows.every(p=>!p.league)?'Ligues hebdomadaires indisponibles pour cette semaine':'Évolutions par rapport à la semaine précédente',w/2,h-17,10,'#aab7c7');
     const notes=[];
     if(!units&&!releve)notes.push(monthly?'Mensuel : relevé '+monthly.day+(monthly.complete?'':' — classement incomplet'):'Mensuel : archive indisponible');
     if(captureNote)notes.push('* Capture de sécurité');
@@ -1266,6 +1266,11 @@
       if(!token)throw Error('Saisis le mot de passe de publication.');
       setStatus('articleStatus','Lecture des archives finales…');
       const article=await postToWorker({action:'articleWeek',weekStart:week});
+      const missingMonthly=week==='2026-12-07'?0:article.players.filter(p=>!Number.isFinite(article.monthly?.rows?.[p.user]?.value)).length;
+      if(missingMonthly&&!confirm('Dégâts du mois indisponibles pour '+missingMonthly+' combattant(s). Le relevé peut encore être en cours. Générer quand même un Top 15 incomplet ?')){
+        setStatus('articleStatus','Génération annulée. Réessaie après la fin du relevé mensuel.');
+        return;
+      }
       const archive=await postToWorker({action:'nationalWeek',weekStart:week});
       setStatus('articleStatus','Recherche des profils, avatars et polices…');
       const releve=Array.isArray(article.releve)&&article.releve.length===6?article.releve:[];
@@ -1309,6 +1314,9 @@
       setStatus('pyramidStatus',$('pyramidCanvas').hidden?'Archive citoyens indisponible : pyramide non publiée.':'Pyramide issue de l’archive hebdomadaire.');
       $('articleText').value=articleMarkdown(banners,images);imageLinks('articleText',banners,week==='2026-12-07'?null:'JournalWE-'+week+'.png');$('articleText').hidden=false;$('articleCopy').disabled=false;
       const missing=[];
+      if(missingMonthly)missing.push('Top 15 — dégâts mensuels manquants pour '+missingMonthly+' combattant(s).');
+      const missingLeagues=releve.filter(p=>!p.league).length;
+      if(missingLeagues)missing.push('La Relève — ligues non archivées pour '+missingLeagues+' combattant(s).');
       if($('pyramidCanvas').hidden)missing.push('Pyramide des niveaux : archive incomplète ou indisponible.');
       if(!releve.length)missing.push('La Relève : '+(article.releveReason||'archive indisponible.'));
       const publishedRows=article.players.concat(article.units,releve);
