@@ -993,7 +993,10 @@
       if(l){const d=l.division, label=units?(d===15?'♛ ':d>=9?'♦ ':'» ')+(divisions[d]||'—'):'✦ Niv.'+l.levelAvg;
         const tier=Math.floor(d/3),modern=units&&sizes.top===20&&!!divisions[d];
         const color=units?(modern?tierColors:divisionColors)[tier]:'#d5b9ff';
-        if(!units)rect(leagueBadgeX-(legacyReleve?29:26),mid-10,legacyReleve?58:53,20,'#38294f');
+        if(!units){
+          const inset=sizes.top===20?0.5:0; // One exported pixel per side from S52.
+          rect(leagueBadgeX-(legacyReleve?29:26)+inset,mid-10,(legacyReleve?58:53)-2*inset,20,'#38294f');
+        }
         if(units){
           if(modern)drawTier(c,tier,grid.leagueIcon-1,mid);
           else txt(label.split(' ')[0],grid.leagueIcon,mid,11,color);
