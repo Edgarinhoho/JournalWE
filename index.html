@@ -800,8 +800,8 @@
       c.restore();
     });
   }
-  function layoutRanking(c,rows,previous,key='mu'){
-    const gap=15, old=new Map(previous.map(p=>[p[key],p]));
+  function layoutRanking(c,rows,previous,key='mu',perMember=false){
+    const gap=perMember?10:15, old=new Map(previous.map(p=>[p[key],p]));
     const millions=n=>(Math.abs(n)/1e6).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' M';
     const delta=(n,damage=false)=>!Number.isFinite(n)?'—':n===0?'=':(n>0?'+':'-')+(damage?millions(n):Math.abs(n));
     const measure=(t,size,bold=true)=>{c.font=`${bold?'bold ':''}${size}px Arial, sans-serif`;return c.measureText(String(t)).width;};
@@ -823,26 +823,28 @@
     const half=(key,size)=>max(entries.map(e=>measure(e[key],size)/2),measure('—',size)/2);
     const right=(key,size,deltaKey,space)=>max(entries.map(e=>measure(e[key],size)/2+space+measure(e[deltaKey],10,false)),measure('—',size)/2+space+measure('—',10,false));
     const rankX=33, rankEnd=rankX+right('rank',20,'rankDelta',3);
-    const unitLeft=rankEnd+gap-9, unitNameEnd=unitLeft+173;
+    const unitLeft=rankEnd+6, unitNameEnd=unitLeft+173;
     if(key==='user')return {rankX,unitLeft};
     const membersX=unitNameEnd+gap+half('members',13), membersEnd=membersX+right('members',13,'membersDelta',3);
     const damageHalf=half('damage',15), damageX=membersEnd+gap+damageHalf;
     const damageRight=damageX+damageHalf;
     const damageEnd=damageRight+5+max(entries.map(e=>measure(e.damageDelta,10)));
-    const worldX=damageEnd+gap+half('world',15), worldRight=worldX+half('world',15), worldEnd=worldX+right('world',15,'worldDelta',5), worldHeader=(damageEnd+gap+worldEnd)/2;
+    const averageX=perMember?damageEnd+gap+24:null;
+    const worldStart=perMember?averageX+24+gap:damageEnd+gap;
+    const worldX=worldStart+half('world',15), worldRight=worldX+half('world',15), worldEnd=worldX+right('world',15,'worldDelta',5), worldHeader=(worldStart+worldEnd)/2;
     const leagueIcon=worldEnd+gap+max(['♛','♦','»'].map(v=>measure(v,11)/2));
     const leagueName=leagueIcon+7, leagueNameWidth=max(entries.map(e=>measure(e.league,11)),measure('Platinum III',11));
     const leagueRank=leagueName+leagueNameWidth+4, leagueEnd=leagueRank+max(entries.map(e=>measure(e.leagueRank,12)),measure('—',12));
     const bestLeft=leagueEnd+gap,bestName=bestLeft+31,bestNameEnd=bestName+114;
     const bestDamage=bestNameEnd+4+2*half('best',13), bestEnd=bestDamage+(rows.some(p=>p.bestProvisional)?measure('*',13):0);
-    return {rankX,unitLeft,unitNameEnd,membersX,damageX,damageRight,damageEnd,worldX,worldRight,worldHeader,leagueIcon,leagueName,leagueRank,leagueHeader:leagueName+leagueNameWidth/2,bestLeft,bestName,bestNameEnd,bestDamage,bestHeader:(bestLeft+bestEnd)/2,width:Math.ceil(bestEnd+16)};
+    return {rankX,unitLeft,unitNameEnd,membersX,damageX,damageRight,damageEnd,averageX,worldX,worldRight,worldHeader,leagueIcon,leagueName,leagueRank,leagueHeader:leagueName+leagueNameWidth/2,bestLeft,bestName,bestNameEnd,bestDamage,bestHeader:(bestLeft+bestEnd)/2,width:Math.ceil(bestEnd+16)};
   }
   function drawRanking(target, rows, previous, units, date, monthly=null, releve=false, monthlyBoard=null){
     const publication=new Date(+date+7*86400000), firstMonday=publication.getUTCDate()<=7;
     const expectedMonthDate=firstMonday?new Date(Date.UTC(publication.getUTCFullYear(),publication.getUTCMonth(),0)):publication;
     const expectedMonth=expectedMonthDate.toISOString().slice(0,7);
     if(!units&&!releve&&monthly&&String(monthly.day).slice(0,7)!==expectedMonth)monthly=null;
-    const c=target.getContext('2d'), grid=units?layoutRanking(c,rows,previous):null;
+    const c=target.getContext('2d'), grid=units?layoutRanking(c,rows,previous,'mu',+date>=Date.UTC(2026,11,21)):null;
     const fighterGrid=!units&&!releve&&!monthlyBoard?layoutRanking(c,rows,previous,'user'):null;
     const sizes=weeklySizes(date.toISOString().slice(0,10));
     const youth=releve&&sizes.youth===10;
@@ -913,7 +915,12 @@
     if(releve)txt('NIVEAU',youth?278:280,74,10,'#c7d4e5');
     if(!units)txt('UM',umX,74,10,'#c7d4e5');
     if(!units&&!releve){const shortMonth=expectedMonthDate.toLocaleDateString('fr-FR',{month:'long',timeZone:'UTC'}).slice(0,3).toUpperCase();txt('DÉG/'+shortMonth,650-monthShift,74,10,'#c7d4e5');}
-    if(units){c.save();c.translate(grid.membersX,74);c.scale(.65,.57);c.translate(-16,-16);c.fillStyle='#c7d4e5';c.beginPath();c.arc(16,6,4,0,Math.PI*2);c.fill();c.fill(new Path2D('M10 12 Q16 10 22 12 L25 20 L21 21 L20 17 L20 30 H17 L16 22 L15 30 H12 V17 L11 21 L7 20Z'));c.restore();}
+    function drawMemberIcon(x){c.save();c.translate(x,74);c.scale(.65,.57);c.translate(-16,-16);c.fillStyle='#c7d4e5';c.beginPath();c.arc(16,6,4,0,Math.PI*2);c.fill();c.fill(new Path2D('M10 12 Q16 10 22 12 L25 20 L21 21 L20 17 L20 30 H17 L16 22 L15 30 H12 V17 L11 21 L7 20Z'));c.restore();}
+    if(units)drawMemberIcon(grid.membersX);
+    if(grid?.averageX){
+      txt('DÉG/',grid.averageX-7,74,10,'#c7d4e5');
+      drawMemberIcon(grid.averageX+14);
+    }
     if(units)txt('MEILLEUR COMBATTANT',grid.bestHeader,74,10,'#c7d4e5');
     }
     function paintMonthlyTrophy(x,y,n,j){
@@ -1009,6 +1016,11 @@
       txt(damageText,units?grid.damageRight:damageX,mid,15,'#fff',units?'right':'center',true,monthlyBoard?100:top20?60:fighterGrid?56:Infinity);if(!monthlyBoard)change(prior? p.value-prior.value:null,units?grid.damageEnd:damageX+Math.min(top20?60:Infinity,c.measureText(damageText).width)/2+5,mid,true);
       }
       if(monthlyBoard){(p.trophies||[]).slice(0,3).forEach((n,j)=>{if(Number.isInteger(n)&&n>0)paintMonthlyTrophy(618+j*32,mid,n,j);});return;}
+      if(grid?.averageX){
+        const valid=Number.isInteger(p.memberCount)&&p.memberCount>0&&Number.isFinite(p.value);
+        const average=valid?millions(p.value/p.memberCount)+(p.memberCountProvisional?'*':''):'—';
+        txt(average,grid.averageX,mid,13,valid?'#fff':'#aab7c7','center',true,48);
+      }
       const worldDelta=prior&&Number.isFinite(prior.rank)?prior.rank-p.rank:null;
       if(sizes.top===20){
         txt(rankText,worldRight,mid,15,'#fff','right',units?Infinity:releve?55:39);
