@@ -909,19 +909,30 @@
       worldRight=worldCenter+(rankWidth-5-deltaWidth)/2;
       c.restore();
     }
-    if(monthlyBoard){[['RANG FR',46],['NOM',184],['NIVEAU',307],['UM',413],['DÉGÂTS',damageX],['PALMARÈS',650]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));}
+    const dottedHeaders=monthlyBoard?monthlyBoard.month>='2026-12':sizes.top===20;
+    function columnTitle(label,x){
+      // Centre the dot and label together, using the midline of capital letters.
+      const center=x+(dottedHeaders?3.5:0);
+      txt(label,center,74,10,'#c7d4e5');
+      if(!dottedHeaders)return;
+      const caps=c.measureText('H');
+      c.beginPath();
+      c.arc(center-c.measureText(label).width/2-5,74+(caps.actualBoundingBoxDescent-caps.actualBoundingBoxAscent)/2,1.5,0,Math.PI*2);
+      c.fill();
+    }
+    if(monthlyBoard){[['RANG FR',46],['NOM',184],['NIVEAU',307],['UM',413],['DÉGÂTS',damageX],['PALMARÈS',650]].forEach(([t,x])=>columnTitle(t,x));}
     else{
-    [[releve?'RANG':'RANG FR',rankGrid?rankX+1:rankX],[units?'UNITÉ MILITAIRE':'NOM',units?grid.unitLeft+104:fighterGrid?(fighterGrid.unitLeft+31+nameEnd)/2:youth?155:185],['DÉGÂTS',damageX],['RANG MONDE',worldCenter],[units?'LIGUE UM':'LIGUE HEBDO',units?grid.leagueHeader:leagueX-(!releve?5:0)]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));
-    if(releve)txt('NIVEAU',youth?278:280,74,10,'#c7d4e5');
-    if(!units)txt('UM',umX,74,10,'#c7d4e5');
-    if(!units&&!releve){const shortMonth=expectedMonthDate.toLocaleDateString('fr-FR',{month:'long',timeZone:'UTC'}).slice(0,3).toUpperCase();txt('DÉG/'+shortMonth,650-monthShift,74,10,'#c7d4e5');}
+    [[releve?'RANG':'RANG FR',rankGrid?rankX+1:rankX],[units?'UNITÉ MILITAIRE':'NOM',units?grid.unitLeft+104:fighterGrid?(fighterGrid.unitLeft+31+nameEnd)/2:youth?155:185],['DÉGÂTS',damageX],['RANG MONDE',worldCenter],[units?'LIGUE UM':'LIGUE HEBDO',units?grid.leagueHeader:leagueX-(!releve?5:0)]].forEach(([t,x])=>columnTitle(t,x));
+    if(releve)columnTitle('NIVEAU',youth?278:280);
+    if(!units)columnTitle('UM',umX);
+    if(!units&&!releve){const shortMonth=expectedMonthDate.toLocaleDateString('fr-FR',{month:'long',timeZone:'UTC'}).slice(0,3).toUpperCase();columnTitle('DÉG/'+shortMonth,650-monthShift);}
     function drawMemberIcon(x){c.save();c.translate(x,74);c.scale(.65,.57);c.translate(-16,-16);c.fillStyle='#c7d4e5';c.beginPath();c.arc(16,6,4,0,Math.PI*2);c.fill();c.fill(new Path2D('M10 12 Q16 10 22 12 L25 20 L21 21 L20 17 L20 30 H17 L16 22 L15 30 H12 V17 L11 21 L7 20Z'));c.restore();}
     if(units)drawMemberIcon(grid.membersX);
     if(grid?.averageX){
-      txt('DÉG/',grid.averageX-7,74,10,'#c7d4e5');
+      columnTitle('DÉG/',grid.averageX-7);
       drawMemberIcon(grid.averageX+14);
     }
-    if(units)txt('MEILLEUR COMBATTANT',grid.bestHeader,74,10,'#c7d4e5');
+    if(units)columnTitle('MEILLEUR COMBATTANT',grid.bestHeader);
     }
     function paintMonthlyTrophy(x,y,n,j){
       const base=['#ffd05a','#d2d7dd','#df9057'][j],shade=['#e7a225','#aab0b9','#b96a37'][j],ink='#101c2e';
