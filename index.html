@@ -527,7 +527,7 @@
   $('weekNext').onclick=()=>selectEdition(weekShift(weekInput.value,7));
   $('weekLatest').onclick=()=>selectEdition(weekShift(currentEdition(),-7));
   $('weekCurrent').onclick=()=>selectEdition(currentEdition());
-  selectEdition(currentEdition(),false);
+  selectEdition(weekShift(currentEdition(),-7),false);
   function lockEdition(id,locked){
     $(id).dataset.editionBusy=locked?'1':'0';
     for(const key of ['weekPrev','weekNext','weekLatest','weekCurrent','monthlyPreview','monthlyPublish','monthlyCurrent','monthlyMonth','obusPreview'])$(key).disabled=locked;
