@@ -1092,11 +1092,40 @@
       if(!data.complete||!data.pyramid)throw Error('Collecte incomplète : relance le test.');drawPyramid(data.pyramid);setStatus('pyramidStatus','Test uniquement — tous les citoyens français.');
     }catch(e){setStatus('pyramidStatus',e.message,true)}finally{button.disabled=false}
   });
+  async function loadWeeklyPortraits(article,releve){
+    // Share downloaded bytes, but keep separate bitmaps: drawRanking closes each one.
+    const files=new Map(), failures=new Set();
+    async function bitmap(hash,label){
+      if(!hash)return null;
+      try{
+        if(!files.has(hash))files.set(hash,fetch(API_URL,{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'weeklyPortrait',hash}),signal:AbortSignal.timeout(12000)
+        }).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.blob();}));
+        return await createImageBitmap(await files.get(hash));
+      }catch{failures.add(label);return null;}
+    }
+    const rows=[...article.units,...article.players,...releve,...article.units.map(u=>u.best).filter(Boolean)];
+    for(let i=0;i<rows.length;i+=6)await Promise.all(rows.slice(i,i+6).map(async p=>{
+      const label=p.username||p.name||p.user||p.mu;
+      p.bitmap=await bitmap(p.portrait,label);
+      if(!p.user)return;
+      p.name=p.username;
+      p.muBitmap=await bitmap(p.unitPortrait,'UM de '+label);
+      p.nameFont=p.visual?.isPremium&&p.visual.font&&p.visual.font!=='Default'?p.visual.font:'Saira';
+      p.fontReady=await loadNameFont(p.nameFont);
+    }));
+    article.portraitWarning=[article.portraits.detail,failures.size?'Images non chargées — '+[...failures].join(', '):''].filter(Boolean).join(' · ');
+  }
   async function drawArchivedRankings(article,week){
       const releve=Array.isArray(article.releve)&&article.releve.length===weeklySizes(week).youth?article.releve:[];
-      await resolveProfiles(article.players.concat(releve,article.units.flatMap(u=>u.best?[u.best]:[])),article.units);
-      await resolvePlayerMuLogos(article.players,article.units);
-      await resolvePlayerMuLogos(releve,article.units);
+      if(article.portraits){
+        await loadWeeklyPortraits(article,releve);
+      }else{
+        await resolveProfiles(article.players.concat(releve,article.units.flatMap(u=>u.best?[u.best]:[])),article.units);
+        await resolvePlayerMuLogos(article.players,article.units);
+        await resolvePlayerMuLogos(releve,article.units);
+      }
       await prepareHeaderArt();
       if(week==='2026-12-07'){
         $('unitsCanvas').hidden=true;$('playersCanvas').hidden=true;
@@ -1121,7 +1150,8 @@
         setStatus('articleStatus','Lecture des classements archivés…');
         const article=await postToWorker({action:'articleWeek',weekStart:week});
         const rows=await drawArchivedRankings(article,week);
-        setStatus('articleStatus',rows.length?'Aperçu des classements archivés.':'La Relève indisponible — '+(article.releveReason||'archive incomplète.'),!rows.length);
+        const notice=rows.length?'Aperçu des classements archivés.':'La Relève indisponible — '+(article.releveReason||'archive incomplète.');
+        setStatus('articleStatus',[notice,article.portraitWarning].filter(Boolean).join(' '),!rows.length||!!article.portraitWarning);
         return;
       }
       setStatus('articleStatus','Aperçu : récupération des classements en direct…');
@@ -1429,6 +1459,7 @@
       setStatus('pyramidStatus',$('pyramidCanvas').hidden?'Archive citoyens indisponible : pyramide non publiée.':'Pyramide issue de l’archive hebdomadaire.');
       $('articleText').value=articleMarkdown(banners,images);imageLinks('articleText',banners,week==='2026-12-07'?null:'JournalWE-'+week+'.png');$('articleText').hidden=false;$('articleCopy').disabled=false;
       const missing=[];
+      if(article.portraitWarning)missing.push(article.portraitWarning);
       if(missingMonthly)missing.push('Top '+weeklySizes(week).top+' — dégâts mensuels manquants pour '+missingMonthly+' combattant(s).');
       const missingLeagues=releve.filter(p=>!p.league).length;
       if(missingLeagues)missing.push('La Relève — ligues non archivées pour '+missingLeagues+' combattant(s).');
