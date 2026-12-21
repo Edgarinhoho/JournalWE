@@ -336,7 +336,9 @@
 
   const PAGE_SIZE = 50;
 
-  const PLAYER_TARGET = 15;
+  const PLAYER_TARGET = 20;
+  const weeklySizes = week => week >= '2026-12-21'
+    ? {top:PLAYER_TARGET, youth:10, label:'9,5'} : {top:15, youth:6, label:'5,5'};
   const MU_TARGET = 10;
   const MU_BATCH_SIZE = 10;
 
@@ -812,7 +814,9 @@
     const rankGrid=grid||fighterGrid, rankX=rankGrid?.rankX??46;
     if(grid)target.width=grid.width*2;
     const captureNote=rows.some(p=>p.leagueProvisional||p.bestProvisional||p.memberCountProvisional);
+    const sizes=weeklySizes(date.toISOString().slice(0,10));
     if(units)target.height=captureNote?944:932;
+    else if(!monthlyBoard)target.height=releve?572+(sizes.youth-6)*64:1164+(sizes.top-15)*64;
     const w=target.width/2,h=target.height/2;
     c.setTransform(2,0,0,2,0,0);
     function rect(x,y,a,b,color){c.fillStyle=color;c.fillRect(x,y,a,b);}
@@ -832,7 +836,7 @@
     c.restore();
     const line=c.createLinearGradient(w/2-115,0,w/2+115,0);line.addColorStop(0,'rgba(36,88,188,0)');line.addColorStop(.25,'#2458bc');line.addColorStop(.5,'#e8e9eb');line.addColorStop(.75,'#e3444d');line.addColorStop(1,'rgba(227,68,77,0)');rect(w/2-115,39,230,1.5,line);
     const end=new Date(+date+6*86400000), th=new Date(+date+3*86400000), week=Math.ceil(((th-Date.UTC(th.getUTCFullYear(),0,1))/86400000+1)/7);
-    txt(monthlyBoard?'TOP 70 – '+new Date(monthlyBoard.month+'-01T00:00:00Z').toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'}).toUpperCase():(releve?'TOP 5,5 (≤40) – ':units?'TOP 10 – ':'TOP 15 – ')+weekLabel(date).replace(/ — /g,' – '),w/2,49,10,'#bac8da');
+    txt(monthlyBoard?'TOP 70 – '+new Date(monthlyBoard.month+'-01T00:00:00Z').toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'}).toUpperCase():(releve?'TOP '+sizes.label+' (≤40) – ':units?'TOP 10 – ':'TOP '+sizes.top+' – ')+weekLabel(date).replace(/ — /g,' – '),w/2,49,10,'#bac8da');
     }
     if(parkingWeek)c.translate(0,63);
     rect(10,61,w-20,25,'#26384d');
@@ -904,8 +908,8 @@
       c.fillText(name,nx,mid,right-nx);c.restore();
     }
     (monthlyBoard?rows.slice(0,3):rows).forEach((p,i)=>{const y=87+i*rh,mid=y+rh/2,prior=old.get(p[key]);
-      // La Relève : the sixth rank is deliberately drawn at half height.
-      const halfRow=releve&&i===5;
+      // La Relève : the final rank is deliberately drawn at half height.
+      const halfRow=releve&&i===sizes.youth-1;
       if(halfRow){c.save();c.beginPath();c.rect(10,y,w-20,rh/2);c.clip();}
       rect(10,y,w-20,rh-1,i%2?'#19283a':'#142235');
       if(i<3){
@@ -1089,7 +1093,7 @@
     }catch(e){setStatus('pyramidStatus',e.message,true)}finally{button.disabled=false}
   });
   async function drawArchivedRankings(article,week){
-      const releve=Array.isArray(article.releve)&&article.releve.length===6?article.releve:[];
+      const releve=Array.isArray(article.releve)&&article.releve.length===weeklySizes(week).youth?article.releve:[];
       await resolveProfiles(article.players.concat(releve,article.units.flatMap(u=>u.best?[u.best]:[])),article.units);
       await resolvePlayerMuLogos(article.players,article.units);
       await resolvePlayerMuLogos(releve,article.units);
@@ -1122,13 +1126,13 @@
       }
       setStatus('articleStatus','Aperçu : récupération des classements en direct…');
       await runPlayers(); await runMilitaryUnits();
-      if($('status').classList.contains('error')||$('muStatus').classList.contains('error')||latestRows.length!==15||latestMuRows.length!==MU_TARGET)throw Error('Classements incomplets : '+$('status').textContent+' / '+$('muStatus').textContent);
+      if($('status').classList.contains('error')||$('muStatus').classList.contains('error')||latestRows.length!==PLAYER_TARGET||latestMuRows.length!==MU_TARGET)throw Error('Classements incomplets : '+$('status').textContent+' / '+$('muStatus').textContent);
       const players=latestRows.map(p=>({...p})), units=latestMuRows.map(p=>({...p}));
       let releve=[],releveError='';
       for(let attempt=0;attempt<2;attempt++)try{
         if(attempt)await new Promise(resolve=>setTimeout(resolve,1500));
         const result=await postToWorker({action:'relevePreview'});
-        if(result.week!==week||!result.rows?.length)throw Error('Aucun combattant admissible pour cette semaine.');
+        if(result.week!==week||result.rows?.length!==weeklySizes(week).youth)throw Error('Classement incomplet pour cette semaine.');
         releve=result.rows;
         releveError='';
         break;
@@ -1391,7 +1395,7 @@
       setStatus('articleStatus','Lecture des archives finales…');
       const article=await postToWorker({action:'articleWeek',weekStart:week});
       const missingMonthly=week==='2026-12-07'?0:article.players.filter(p=>!Number.isFinite(article.monthly?.rows?.[p.user]?.value)).length;
-      if(missingMonthly&&!confirm('Dégâts du mois indisponibles pour '+missingMonthly+' combattant(s). Le relevé peut encore être en cours. Générer quand même un Top 15 incomplet ?')){
+      if(missingMonthly&&!confirm('Dégâts du mois indisponibles pour '+missingMonthly+' combattant(s). Le relevé peut encore être en cours. Générer quand même un Top '+weeklySizes(week).top+' incomplet ?')){
         setStatus('articleStatus','Génération annulée. Réessaie après la fin du relevé mensuel.');
         return;
       }
@@ -1414,7 +1418,7 @@
         if(!$('territoryCanvas').hidden)panels.push([$('territoryCanvas'),'Situation territoriale']);
       }
       const banners=[[canvas,'État-major'],...panels,[$('unitsCanvas'),'Les unités militaires']];
-      if(releve.length)banners.push([$('releveCanvas'),'La Relève – Top 5,5']);
+      if(releve.length)banners.push([$('releveCanvas'),'La Relève – Top '+weeklySizes(week).label]);
       banners.push([$('playersCanvas'),'Le temple des combattants']);
       for(const [target,label] of banners){
         if(week==='2026-12-07' && correctedS50[target.id]){images.push(correctedS50[target.id]);continue;}
@@ -1425,7 +1429,7 @@
       setStatus('pyramidStatus',$('pyramidCanvas').hidden?'Archive citoyens indisponible : pyramide non publiée.':'Pyramide issue de l’archive hebdomadaire.');
       $('articleText').value=articleMarkdown(banners,images);imageLinks('articleText',banners,week==='2026-12-07'?null:'JournalWE-'+week+'.png');$('articleText').hidden=false;$('articleCopy').disabled=false;
       const missing=[];
-      if(missingMonthly)missing.push('Top 15 — dégâts mensuels manquants pour '+missingMonthly+' combattant(s).');
+      if(missingMonthly)missing.push('Top '+weeklySizes(week).top+' — dégâts mensuels manquants pour '+missingMonthly+' combattant(s).');
       const missingLeagues=releve.filter(p=>!p.league).length;
       if(missingLeagues)missing.push('La Relève — ligues non archivées pour '+missingLeagues+' combattant(s).');
       if($('pyramidCanvas').hidden)missing.push('Pyramide des niveaux : archive incomplète ou indisponible.');
@@ -1466,7 +1470,7 @@
     `à 00 h 00 exclu.`;
 
   // ==========================
-  // TOP 15 JOUEURS FRANÇAIS
+  // TOP 20 JOUEURS FRANÇAIS
   // ==========================
 
   async function getPlayerPage(cursor) {
