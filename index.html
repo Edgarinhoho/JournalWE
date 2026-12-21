@@ -514,7 +514,7 @@
     $('weekState').textContent=live?'Semaine en cours · Aperçu':'Semaine terminée · Archive à consulter';
     $('weekNext').disabled=live;
     $('weekPrev').disabled=week<='2026-11-16';
-    $('rankingPreview').disabled=!live;
+    $('rankingPreview').disabled=false;
     $('articleRun').disabled=live;
     checkArchives();
     if(clear){
@@ -1072,17 +1072,51 @@
       if(!data.complete||!data.pyramid)throw Error('Collecte incomplète : relance le test.');drawPyramid(data.pyramid);setStatus('pyramidStatus','Test uniquement — tous les citoyens français.');
     }catch(e){setStatus('pyramidStatus',e.message,true)}finally{button.disabled=false}
   });
+  async function drawArchivedRankings(article,week){
+      const releve=Array.isArray(article.releve)&&article.releve.length===6?article.releve:[];
+      await resolveProfiles(article.players.concat(releve,article.units.flatMap(u=>u.best?[u.best]:[])),article.units);
+      await resolvePlayerMuLogos(article.players,article.units);
+      await resolvePlayerMuLogos(releve,article.units);
+      await prepareHeaderArt();
+      if(week==='2026-12-07'){
+        $('unitsCanvas').hidden=true;$('playersCanvas').hidden=true;
+        $('correctedUnits').src=correctedS50.unitsCanvas;$('correctedPlayers').src=correctedS50.playersCanvas;
+        $('correctedUnits').hidden=false;$('correctedPlayers').hidden=false;
+      }else{
+        drawRanking($('unitsCanvas'),article.units,article.previousUnits||[],true,new Date(week+'T00:00:00Z'));
+        drawRanking($('playersCanvas'),article.players,article.previousPlayers||[],false,new Date(week+'T00:00:00Z'),article.monthly);
+      }
+      if(releve.length)drawRanking($('releveCanvas'),releve,article.previousPlayers||[],false,new Date(week+'T00:00:00Z'),null,true);
+      return releve;
+  }
+
   $('rankingPreview').addEventListener('click',async()=>{
     const buttons=['rankingPreview','nationalRun','run','runMu'];
     if(buttons.some(id=>$(id).disabled))return;
     lockEdition('rankingPreview',true);$('rankingPreview').disabled=true;$('articleRun').disabled=true;$('nationalRun').disabled=true;
     $('unitsCanvas').hidden=true;$('playersCanvas').hidden=true;$('releveCanvas').hidden=true;
     try{
+      const week=weekInput.value;
+      if(week!==currentEdition()){
+        setStatus('articleStatus','Lecture des classements archivés…');
+        const article=await postToWorker({action:'articleWeek',weekStart:week});
+        const rows=await drawArchivedRankings(article,week);
+        setStatus('articleStatus',rows.length?'Aperçu des classements archivés.':'La Relève indisponible — '+(article.releveReason||'archive incomplète.'),!rows.length);
+        return;
+      }
       setStatus('articleStatus','Aperçu : récupération des classements en direct…');
       await runPlayers(); await runMilitaryUnits();
       if($('status').classList.contains('error')||$('muStatus').classList.contains('error')||latestRows.length!==15||latestMuRows.length!==MU_TARGET)throw Error('Classements incomplets : '+$('status').textContent+' / '+$('muStatus').textContent);
       const players=latestRows.map(p=>({...p})), units=latestMuRows.map(p=>({...p}));
-      let releve=[],releveError='';try{releve=(await postToWorker({action:'relevePreview'})).rows||[];}catch(e){releveError=e.message;}
+      let releve=[],releveError='';
+      for(let attempt=0;attempt<2;attempt++)try{
+        if(attempt)await new Promise(resolve=>setTimeout(resolve,1500));
+        const result=await postToWorker({action:'relevePreview'});
+        if(result.week!==week||!result.rows?.length)throw Error('Aucun combattant admissible pour cette semaine.');
+        releve=result.rows;
+        releveError='';
+        break;
+      }catch(e){releveError=e.message;}
       const date=getCurrentWeekRange().start, end=getCurrentWeekRange().end.toISOString();
       setStatus('articleStatus','Aperçu : profils, avatars, polices et ligues…');
       await Promise.allSettled(units.map(async u=>{const r=await fetch("https://api2.warera.io/trpc/muMember.getByMu?input="+encodeURIComponent(JSON.stringify({muId:u.mu})),{signal:AbortSignal.timeout(10000)});if(!r.ok)return;const d=extractApiData(await r.json());if(!Array.isArray(d))return;if(d.every(m=>m?.mu===u.mu&&/^[a-f0-9]{24}$/i.test(m.user)))u.memberCount=new Set(d.map(m=>m.user)).size;const b=d.filter(m=>m.mu===u.mu&&m.user&&Number.isFinite(m.weeklyDamagesCount)&&m.weeklyDamagesCount>0).sort((a,b)=>b.weeklyDamagesCount-a.weeklyDamagesCount||a.user.localeCompare(b.user))[0];if(b)u.best={user:b.user,value:b.weeklyDamagesCount};}));
@@ -1104,8 +1138,9 @@
       let history={}, historyError=false;
       try{history=await postToWorker({action:'rankingPreviewHistory',weekStart:date.toISOString().slice(0,10),units:units.map(u=>({mu:u.mu,name:u.name}))});}catch(e){historyError=true;console.warn('Historique indisponible',e);}
       if(getCurrentWeekRange().start.getTime()!==date.getTime())throw Error('La semaine a changé pendant la lecture.');
-      drawRanking($('unitsCanvas'),units,history.previousUnits||[],true,date);drawRanking($('playersCanvas'),players,history.previousPlayers||[],false,date,history.monthly);
+      drawRanking($('unitsCanvas'),units,history.previousUnits||[],true,date);
       if(releve.length)drawRanking($('releveCanvas'),releve,history.previousPlayers||[],false,date,null,true);
+      drawRanking($('playersCanvas'),players,history.previousPlayers||[],false,date,history.monthly);
       setStatus('articleStatus','Aperçu provisoire — aucune publication ni archive modifiée.'+(releveError?' La Relève : '+releveError:'')+(historyError?' Historique indisponible.':(!history.previousPlayers?.length?' Historique joueurs absent.':'')+(!history.previousUnits?.length?' Historique UM absent.':'')+(history.approximateMetrics?' Écarts UM approximatifs (semaine 47).':''))+(jobs.some(([p])=>!p.league)?' Certaines ligues sont indisponibles.':'')+profileWarnings(players.concat(units)));
     }catch(e){setStatus('articleStatus',e.message,true);}finally{$('rankingPreview').disabled=false;$('articleRun').disabled=false;$('nationalRun').disabled=false;lockEdition('rankingPreview',false);}
   });
@@ -1346,20 +1381,7 @@
       }
       const archive=await postToWorker({action:'nationalWeek',weekStart:week});
       setStatus('articleStatus','Recherche des profils, avatars et polices…');
-      const releve=Array.isArray(article.releve)&&article.releve.length===6?article.releve:[];
-      await resolveProfiles(article.players.concat(releve,article.units.flatMap(u=>u.best?[u.best]:[])),article.units);
-      await resolvePlayerMuLogos(article.players,article.units);
-      await resolvePlayerMuLogos(releve,article.units);
-      await prepareHeaderArt();
-      if(week==='2026-12-07'){
-        $('unitsCanvas').hidden=true;$('playersCanvas').hidden=true;
-        $('correctedUnits').src=correctedS50.unitsCanvas;$('correctedPlayers').src=correctedS50.playersCanvas;
-        $('correctedUnits').hidden=false;$('correctedPlayers').hidden=false;
-      }else{
-        drawRanking($('unitsCanvas'),article.units,article.previousUnits||[],true,new Date(week+'T00:00:00Z'));
-        drawRanking($('playersCanvas'),article.players,article.previousPlayers||[],false,new Date(week+'T00:00:00Z'),article.monthly);
-      }
-      if(releve.length)drawRanking($('releveCanvas'),releve,article.previousPlayers||[],false,new Date(week+'T00:00:00Z'),null,true);
+      const releve=await drawArchivedRankings(article,week);
       await drawNational(article.national,archive.previous||(week==='2026-11-23'?baseline:null),new Date(week+'T00:00:00Z'));
       canvas.hidden=false;$('nationalDownload').disabled=false;
       setStatus('nationalStatus','Archive finale du dimanche 23 h 58 UTC. Plaques : gouvernement actuel.');
