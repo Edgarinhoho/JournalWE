@@ -844,10 +844,11 @@
     if(!units&&!releve&&monthly&&String(monthly.day).slice(0,7)!==expectedMonth)monthly=null;
     const c=target.getContext('2d'), grid=units?layoutRanking(c,rows,previous):null;
     const fighterGrid=!units&&!releve&&!monthlyBoard?layoutRanking(c,rows,previous,'user'):null;
-    const rankGrid=grid||fighterGrid, rankX=rankGrid?.rankX??46;
+    const sizes=weeklySizes(date.toISOString().slice(0,10));
+    const youth=releve&&sizes.youth===10;
+    const rankGrid=grid||fighterGrid, rankX=youth?38:rankGrid?.rankX??46;
     if(grid)target.width=grid.width*2;
     const captureNote=rows.some(p=>p.leagueProvisional||p.bestProvisional||p.memberCountProvisional);
-    const sizes=weeklySizes(date.toISOString().slice(0,10));
     if(units)target.height=captureNote?944:932;
     else if(!monthlyBoard)target.height=releve?572+(sizes.youth-6)*64:1164+(sizes.top-15)*64;
     const w=target.width/2,h=target.height/2;
@@ -875,9 +876,9 @@
     rect(10,61,w-20,25,'#26384d');
     const top20=!!fighterGrid&&sizes.top===20;
     const monthShift=top20?20:0; // 40 px on the exported canvas
-    const nameEnd=top20?255:252;
+    const nameEnd=top20?255:youth?247:252;
     const legacyReleve=releve&&sizes.top===15;
-    const damageX=monthlyBoard?537:units?grid.damageX:releve?365:top20?316:310, worldX=units?grid.worldX:releve?488:424, umX=monthlyBoard?351:releve?320:top20?270:267, leagueX=units?grid.leagueHeader:releve?625:525;
+    const damageX=monthlyBoard?537:units?grid.damageX:youth?421:releve?365:top20?316:310, worldX=units?grid.worldX:youth?540:releve?488:424, umX=monthlyBoard?351:youth?332:releve?320:top20?270:267, leagueX=units?grid.leagueHeader:youth?652:releve?625:525;
     const leagueBadgeX=legacyReleve?600:releve?leagueX-11:509;
     const leagueRankX=units?grid.leagueRank:legacyReleve?653:leagueBadgeX+(sizes.top===20?41:44);
     const key=units?'mu':'user', old=new Map(previous.map(p=>[p[key],p])), rh=units?37:parkingWeek?27.8:32;
@@ -885,7 +886,7 @@
     function deltaLabel(n,damage){return !Number.isFinite(n)?'—':n===0?'=':(n>0?'+':'-')+(damage?millions(n):Math.abs(n));}
     function change(n,x,y,damage){const valid=Number.isFinite(n);txt(deltaLabel(n,damage),x,y,10,!valid||n===0?'#aab7c7':n>0?'#70dc9c':'#ff858d',units&&damage?'right':'left');}
     let worldCenter=units?grid.worldHeader:worldX+(releve?0:9);
-    let worldRight=units?grid.worldRight:500;
+    let worldRight=units?grid.worldRight:youth?548:500;
     if(top20){
       // Center the full rank + change block in the space left by weekly damage.
       c.save();
@@ -908,8 +909,8 @@
     }
     if(monthlyBoard){[['RANG FR',46],['NOM',184],['NIVEAU',307],['UM',413],['DÉGÂTS',damageX],['PALMARÈS',650]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));}
     else{
-    [[releve?'RANG':'RANG FR',rankGrid?rankX+1:46],[units?'UNITÉ MILITAIRE':'NOM',units?grid.unitLeft+104:fighterGrid?(fighterGrid.unitLeft+31+nameEnd)/2:185],['DÉGÂTS',damageX],['RANG MONDE',worldCenter],[units?'LIGUE UM':'LIGUE HEBDO',units?grid.leagueHeader:leagueX-(!releve?5:0)]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));
-    if(releve)txt('NIVEAU',280,74,10,'#c7d4e5');
+    [[releve?'RANG':'RANG FR',rankGrid?rankX+1:rankX],[units?'UNITÉ MILITAIRE':'NOM',units?grid.unitLeft+104:fighterGrid?(fighterGrid.unitLeft+31+nameEnd)/2:youth?155:185],['DÉGÂTS',damageX],['RANG MONDE',worldCenter],[units?'LIGUE UM':'LIGUE HEBDO',units?grid.leagueHeader:leagueX-(!releve?5:0)]].forEach(([t,x])=>txt(t,x,74,10,'#c7d4e5'));
+    if(releve)txt('NIVEAU',youth?278:280,74,10,'#c7d4e5');
     if(!units)txt('UM',umX,74,10,'#c7d4e5');
     if(!units&&!releve){const shortMonth=expectedMonthDate.toLocaleDateString('fr-FR',{month:'long',timeZone:'UTC'}).slice(0,3).toUpperCase();txt('DÉG/'+shortMonth,650-monthShift,74,10,'#c7d4e5');}
     if(units){c.save();c.translate(grid.membersX,74);c.scale(.65,.57);c.translate(-16,-16);c.fillStyle='#c7d4e5';c.beginPath();c.arc(16,6,4,0,Math.PI*2);c.fill();c.fill(new Path2D('M10 12 Q16 10 22 12 L25 20 L21 21 L20 17 L20 30 H17 L16 22 L15 30 H12 V17 L11 21 L7 20Z'));c.restore();}
@@ -985,7 +986,7 @@
       txt(i+1,rankX,mid,20,['#e9c66c','#d0dae5','#b97658'][i]||'#fff');
       const previousFR=prior?(prior.rankFR??(previous.findIndex(q=>q[key]===p[key])+1)):null;
       if(!releve&&!monthlyBoard)change(previousFR===null?null:previousFR-(i+1),(rankX)+c.measureText(String(i+1)).width/2+3,mid,false);
-      const slot=units?30:monthlyBoard?26:24, avatarLeft=rankGrid?.unitLeft??85, ax=avatarLeft+slot/2;
+      const slot=units?30:monthlyBoard?26:24, avatarLeft=youth?67:rankGrid?.unitLeft??85, ax=avatarLeft+slot/2;
       const diameter=!units&&!monthlyBoard&&sizes.top===20?28:slot;
       if(p.bitmap){
         const im=p.bitmap, side=Math.min(im.width,im.height);
@@ -994,12 +995,18 @@
       }
       const name=p.name||p.username||('ID '+String(p[key]).slice(-8)), nx=avatarLeft+slot+(units?5:7);
       paintName(p,nx,mid,monthlyBoard?280:units?grid.unitNameEnd:nameEnd);
-      if(releve||monthlyBoard)txt(Number.isInteger(p.playerLevel)?p.playerLevel:'—',monthlyBoard?307:280,mid,14,Number.isInteger(p.playerLevel)?'#fff':'#aab7c7');
+      if(releve||monthlyBoard)txt(Number.isInteger(p.playerLevel)?p.playerLevel:'—',monthlyBoard?307:youth?278:280,mid,14,Number.isInteger(p.playerLevel)?'#fff':'#aab7c7');
       if(units){const n=p.memberCount,valid=Number.isInteger(n)&&n>=0;txt(valid?String(n)+(p.memberCountProvisional?'*':''):'—',grid.membersX,mid,13,valid?'#fff':'#aab7c7');change(valid&&Number.isInteger(prior?.memberCount)?n-prior.memberCount:null,grid.membersX+c.measureText(valid?String(n)+(p.memberCountProvisional?'*':''):'—').width/2+3,mid,false);}
-      if(!units&&p.muBitmap){const im=p.muBitmap,scale=(releve?20:slot)/Math.max(im.width,im.height);c.drawImage(im,umX-im.width*scale/2,mid-im.height*scale/2,im.width*scale,im.height*scale);}
+      if(!units&&p.muBitmap){const im=p.muBitmap,scale=(youth?diameter:releve?20:slot)/Math.max(im.width,im.height);c.drawImage(im,umX-im.width*scale/2,mid-im.height*scale/2,im.width*scale,im.height*scale);}
       if(monthlyBoard){if(p.muName)txt(p.muName,369,mid,12,'#fff','left',true,116,false,true);else if(!p.muBitmap)txt('—',413,mid,12,'#aab7c7');}
       const damageText=millions(p.value)+(monthlyBoard&&p.approximate?'*':''), rankText='#'+p.rank;
+      if(youth){
+        const damageRight=damageX+6;
+        txt(damageText,damageRight,mid,15,'#fff','right',true,68);
+        change(prior?p.value-prior.value:null,damageRight+5,mid,true);
+      }else{
       txt(damageText,units?grid.damageRight:damageX,mid,15,'#fff',units?'right':'center',true,monthlyBoard?100:top20?60:fighterGrid?56:Infinity);if(!monthlyBoard)change(prior? p.value-prior.value:null,units?grid.damageEnd:damageX+Math.min(top20?60:Infinity,c.measureText(damageText).width)/2+5,mid,true);
+      }
       if(monthlyBoard){(p.trophies||[]).slice(0,3).forEach((n,j)=>{if(Number.isInteger(n)&&n>0)paintMonthlyTrophy(618+j*32,mid,n,j);});return;}
       const worldDelta=prior&&Number.isFinite(prior.rank)?prior.rank-p.rank:null;
       if(sizes.top===20){
