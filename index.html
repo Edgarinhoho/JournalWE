@@ -979,9 +979,10 @@
       txt(damageText,units?grid.damageRight:damageX,mid,15,'#fff',units?'right':'center',true,monthlyBoard?100:top20?60:fighterGrid?56:Infinity);if(!monthlyBoard)change(prior? p.value-prior.value:null,units?grid.damageEnd:damageX+Math.min(top20?60:Infinity,c.measureText(damageText).width)/2+5,mid,true);
       if(monthlyBoard){(p.trophies||[]).slice(0,3).forEach((n,j)=>{if(Number.isInteger(n)&&n>0)paintMonthlyTrophy(618+j*32,mid,n,j);});return;}
       const worldDelta=prior&&Number.isFinite(prior.rank)?prior.rank-p.rank:null;
-      if(units&&sizes.top===20){
-        txt(rankText,grid.worldRight,mid,15,'#fff','right');
-        change(worldDelta,grid.worldRight+5,mid,false);
+      if(sizes.top===20){
+        const worldRight=units?grid.worldRight:releve?500:442;
+        txt(rankText,worldRight,mid,15,'#fff','right',units?Infinity:releve?55:39);
+        change(worldDelta,worldRight+5,mid,false);
       }else if(units){
         const deltaText=!Number.isFinite(worldDelta)?'—':worldDelta===0?'=':(worldDelta>0?'+':'-')+Math.abs(worldDelta);
         c.font='bold 15px Arial, sans-serif';const rankWidth=c.measureText(rankText).width;
