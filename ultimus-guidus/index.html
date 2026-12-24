@@ -68,16 +68,10 @@ for (const img of copy.content.querySelectorAll('img')) {
   const src = warEraImages.get(img.getAttribute('src'));
   if (src) img.setAttribute('src', src);
 }
-// Conserver les caractères si l'éditeur supprime les styles.
-const dots = article.querySelectorAll('.dot');
-copy.content.querySelectorAll('.dot').forEach((dot, i) => {
-  const style = getComputedStyle(dots[i]);
-  dot.style.cssText = 'display:inline-block;box-sizing:border-box;border:1px solid currentColor;border-radius:50%;margin:0 1px;vertical-align:middle;font-size:0';
-  dot.style.width = style.width;
-  dot.style.height = style.height;
-  dot.style.color = style.color;
-  if (dot.classList.contains('full')) dot.style.backgroundColor = style.color;
-});
+// WarEra supprime les dimensions CSS. Utiliser deux grands cercles Unicode.
+for (const dot of copy.content.querySelectorAll('.dot')) {
+  dot.replaceWith(dot.classList.contains('full') ? '⬤' : '◯');
+}
 const markup = copy.innerHTML;
 function fallback(text){const box=document.getElementById('fallback'),t=document.getElementById('fallback-text');box.hidden=false;t.value=text;t.focus();t.select();status.textContent="Sélectionnez et copiez le texte manuellement."}
 async function plain(text,ok){try{await navigator.clipboard.writeText(text);status.textContent=ok}catch{fallback(text)}}
