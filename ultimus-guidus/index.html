@@ -68,9 +68,10 @@ for (const img of copy.content.querySelectorAll('img')) {
   const src = warEraImages.get(img.getAttribute('src'));
   if (src) img.setAttribute('src', src);
 }
-// WarEra supprime les dimensions CSS. Utiliser deux grands cercles Unicode.
+// Un seul glyphe pour garder le même diamètre dans WarEra.
 for (const dot of copy.content.querySelectorAll('.dot')) {
-  dot.replaceWith(dot.classList.contains('full') ? '⬤' : '◯');
+  dot.parentElement.style.color = dot.classList.contains('full') ? '#48966b' : '#50585c';
+  dot.replaceWith('●');
 }
 const markup = copy.innerHTML;
 function fallback(text){const box=document.getElementById('fallback'),t=document.getElementById('fallback-text');box.hidden=false;t.value=text;t.focus();t.select();status.textContent="Sélectionnez et copiez le texte manuellement."}
