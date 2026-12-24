@@ -55,7 +55,19 @@ textarea{width:100%;min-height:180px;background:#101719;color:var(--text);border
 </main><script>
 const article=document.getElementById('article'),status=document.getElementById('status');
 const title="Ultimus Guidus - Le guide du commando";
-const markup=article.innerHTML;
+// WarEra peut ignorer les dimensions HTML. Seule la copie utilise les PNG à taille réelle.
+const warEraImages = new Map([
+  ['https://i.ibb.co/RTFbkDvr/balance.png', 'https://i.ibb.co/zTq4yhFD/we-balance.png'],
+  ['https://i.ibb.co/BHZrTjbn/neige.png', 'https://i.ibb.co/v8hwxq9/we-neige.png'],
+  ['https://i.ibb.co/SXkn65kq/auteur.png', 'https://i.ibb.co/CKjkvGnB/we-auteur.png']
+]);
+const copy = document.createElement('template');
+copy.innerHTML = article.innerHTML;
+for (const img of copy.content.querySelectorAll('img')) {
+  const src = warEraImages.get(img.getAttribute('src'));
+  if (src) img.setAttribute('src', src);
+}
+const markup = copy.innerHTML;
 function fallback(text){const box=document.getElementById('fallback'),t=document.getElementById('fallback-text');box.hidden=false;t.value=text;t.focus();t.select();status.textContent="Sélectionnez et copiez le texte manuellement."}
 async function plain(text,ok){try{await navigator.clipboard.writeText(text);status.textContent=ok}catch{fallback(text)}}
 document.querySelector('#copy-title').onclick=()=>plain(title,'Titre copié.');
