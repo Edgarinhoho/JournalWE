@@ -25,10 +25,11 @@ textarea{width:100%;min-height:180px;background:#101719;color:var(--text);border
 @media(max-width:500px){.zen-intro{gap:12px}}
 .balance-intro{display:grid;grid-template-columns:250px 1fr;align-items:center;gap:20px;margin:16px 0}
 .balance-intro>p{margin:0}
-.balance-intro>p:last-child{grid-area:1/1}
+.balance-intro>div>p{margin:0}
+.balance-intro>div>p+p{margin-top:12px}
 @media(max-width:700px){
   .balance-intro{grid-template-columns:100%;gap:12px}
-  .balance-intro>p:last-child{justify-self:center;max-width:100%}
+  .balance-intro>p{justify-self:center;max-width:100%}
 }
 </style></head>
 <body><main><nav class="journalwe-nav" aria-label="Navigation principale"><a href="../">JournalWE</a><a href="./" aria-current="page">Ultimus Guidus</a></nav><h1>Ultimus Guidus - Le guide du commando</h1>
@@ -45,12 +46,14 @@ textarea{width:100%;min-height:180px;background:#101719;color:var(--text);border
 <p class="tiptap-block" style="text-align: left;"><em>Guide réalisé sous la version 0.28.6-beta.4 du 5 décembre 2026. Les mises à jour fréquentes peuvent avoir une incidence importante sur ces recommandations. Dernière édition : 25 décembre 2026</em></p>
 <details class="tiptap-collapsible"><summary class="tiptap-collapsible-summary">L’équilibre financier : le mantra du commando</summary><div data-collapsible-body="" class="tiptap-collapsible-body"><div class="tiptap-collapsible-body-inner"><div class="tiptap-collapsible-body-content">
 <p class="tiptap-block" style="text-align: left;">L’argent est le nerf de la guerre.</p>
-<div class="balance-intro">
 <p class="tiptap-block" style="text-align: left;">L’équilibre financier (<em>sustain</em> en anglais) consiste à couvrir ses dépenses quotidiennes en équipements et en consommables grâce aux revenus générés par ses différentes activités.</p>
+<div class="balance-intro">
 <p class="tiptap-block" style="text-align: left; margin-bottom:0"><img style="display:block" width="250" height="217" src="https://i.ibb.co/JFyTT0Vj/guide-balance.png" alt="L&#x27;équilibre financier entre les dépenses de combat et les revenus"></p>
-</div>
+<div>
 <p class="tiptap-block" style="text-align: left;">Tout l’enjeu est de trouver le meilleur équipement que vos revenus vous permettent de financer durablement.</p>
 <p class="tiptap-block" style="text-align: left;">Davantage de revenus permettent d’investir dans un meilleur équipement, d’infliger plus de dégâts et, en retour, de générer davantage de revenus. C’est <strong>l’effet boule de neige</strong>.</p>
+</div>
+</div>
 <p class="tiptap-block" style="text-align: left;"><img width="450" height="225" src="https://i.ibb.co/1ttMmKH3/neige-ko-hd.png" alt="L&#x27;effet boule de neige"></p>
 <p class="tiptap-block" style="text-align: left;"><img src="https://i.ibb.co/SXkn65kq/auteur.png" alt="Note de l’auteur" width="28" height="28" style="width:28px;height:28px;vertical-align:middle;display:inline-block;margin-right:5px;"> <em>Plus de dégâts, c’est aussi une progression plus rapide dans les rangs militaires, à raison de 0,5 % de dégâts supplémentaires par échelon, pour atteindre 75 % au dernier rang.</em></p>
 </div></div></div></details>
@@ -94,7 +97,7 @@ copy.innerHTML = article.innerHTML;
 const zen = copy.content.querySelector('.zen-intro');
 zen.replaceWith(...zen.querySelectorAll('p'));
 const intro = copy.content.querySelector('.balance-intro');
-intro.replaceWith(...intro.childNodes);
+intro.replaceWith(...intro.querySelectorAll('p'));
 for (const img of copy.content.querySelectorAll('img')) {
   const src = warEraImages.get(img.getAttribute('src'));
   if (src) img.setAttribute('src', src);
