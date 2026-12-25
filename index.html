@@ -1259,6 +1259,40 @@
       return releve;
   }
 
+  // Secours pour l'aperçu en direct uniquement. Garder l'ordre du classement français.
+  async function liveReleve(week){
+    const target=weeklySizes(week).youth, rows=[], seen=new Set(), cursors=new Set();
+    let cursor, updatedAt;
+    async function read(path){
+      const response=await fetch('https://api2.warera.io/trpc/'+path,{signal:AbortSignal.timeout(12000)});
+      if(!response.ok)throw Error('WarEra HTTP '+response.status);
+      return response.json();
+    }
+    do{
+      const input={rankingType:'weeklyUserDamages',countryId:FRANCE_ID,limit:PAGE_SIZE,cursor};
+      const page=extractApiData(await read('ranking.getRankingPage?input='+encodeURIComponent(JSON.stringify(input))));
+      if(!cursor)updatedAt=page.ranking?.updatedAt;
+      if(page.ranking && updatedAt!==page.ranking.updatedAt)throw Error('Classement actualisé pendant la lecture.');
+      for(let i=0;i<page.items.length;i+=25){
+        const group=page.items.slice(i,i+25);
+        const ids=Object.fromEntries(group.map((p,j)=>[j,{userId:p.user}]));
+        const profiles=await read(group.map(()=>'user.getUserById').join(',')+'?batch=1&input='+encodeURIComponent(JSON.stringify(ids)));
+        for(const [j,p] of group.entries()){
+          const profile=extractApiData(profiles[j]), level=profile?.leveling?.level;
+          if(p.country!==FRANCE_ID||seen.has(p.user)||profile?._id!==p.user||!Number.isInteger(level)||level<1)
+            throw Error('Classement ou niveau indisponible au rang français '+(seen.size+1)+'.');
+          seen.add(p.user);
+          if(level<=40)rows.push({user:p.user,rank:p.rank,value:p.value,rankFR:seen.size,playerLevel:level});
+          if(rows.length===target)return rows;
+        }
+      }
+      cursor=page.nextCursor;
+      if(cursors.has(cursor)||cursors.size>=15)throw Error('Pagination du classement interrompue.');
+      cursors.add(cursor);
+    }while(cursor);
+    throw Error(rows.length+' combattants admissibles sur '+target+' requis.');
+  }
+
   $('rankingPreview').addEventListener('click',async()=>{
     const buttons=['rankingPreview','nationalRun','run','runMu'];
     if(buttons.some(id=>$(id).disabled))return;
@@ -1281,12 +1315,20 @@
       let releve=[],releveError='';
       for(let attempt=0;attempt<2;attempt++)try{
         if(attempt)await new Promise(resolve=>setTimeout(resolve,1500));
-        const result=await postToWorker({action:'relevePreview'});
+        const result=await postToWorker({action:'relevePreview'},AbortSignal.timeout(20000));
         if(result.week!==week||result.rows?.length!==weeklySizes(week).youth)throw Error('Classement incomplet pour cette semaine.');
         releve=result.rows;
         releveError='';
         break;
       }catch(e){releveError=e.message;}
+      if(!releve.length){
+        setStatus('articleStatus','La Relève — vérification des niveaux auprès de WarEra…');
+        try{
+          releve=await liveReleve(week);
+          releveError='';
+        }catch(e){releveError=e.message;}
+      }
+      if(currentEdition()!==week)throw Error('La semaine a changé pendant la lecture.');
       const date=getCurrentWeekRange().start, end=getCurrentWeekRange().end.toISOString();
       setStatus('articleStatus','Aperçu : profils, avatars, polices et ligues…');
       await Promise.allSettled(units.map(async u=>{const r=await fetch("https://api2.warera.io/trpc/muMember.getByMu?input="+encodeURIComponent(JSON.stringify({muId:u.mu})),{signal:AbortSignal.timeout(10000)});if(!r.ok)return;const d=extractApiData(await r.json());if(!Array.isArray(d))return;if(d.every(m=>m?.mu===u.mu&&/^[a-f0-9]{24}$/i.test(m.user)))u.memberCount=new Set(d.map(m=>m.user)).size;const b=d.filter(m=>m.mu===u.mu&&m.user&&Number.isFinite(m.weeklyDamagesCount)&&m.weeklyDamagesCount>0).sort((a,b)=>b.weeklyDamagesCount-a.weeklyDamagesCount||a.user.localeCompare(b.user))[0];if(b)u.best={user:b.user,value:b.weeklyDamagesCount};}));
@@ -1311,7 +1353,7 @@
       drawRanking($('unitsCanvas'),units,history.previousUnits||[],true,date);
       if(releve.length)drawRanking($('releveCanvas'),releve,history.previousPlayers||[],false,date,null,true);
       drawRanking($('playersCanvas'),players,history.previousPlayers||[],false,date,history.monthly);
-      setStatus('articleStatus','Aperçu provisoire — aucune publication ni archive modifiée.'+(releveError?' La Relève : '+releveError:'')+(historyError?' Historique indisponible.':(!history.previousPlayers?.length?' Historique joueurs absent.':'')+(!history.previousUnits?.length?' Historique UM absent.':'')+(history.approximateMetrics?' Écarts UM approximatifs (semaine 47).':''))+(jobs.some(([p])=>!p.league)?' Certaines ligues sont indisponibles.':'')+profileWarnings(players.concat(units)));
+      setStatus('articleStatus','Aperçu provisoire — aucune publication ni archive modifiée.'+(releveError?' La Relève indisponible — '+releveError:'')+(historyError?' Historique indisponible.':(!history.previousPlayers?.length?' Historique joueurs absent.':'')+(!history.previousUnits?.length?' Historique UM absent.':'')+(history.approximateMetrics?' Écarts UM approximatifs (semaine 47).':''))+(jobs.some(([p])=>!p.league)?' Certaines ligues sont indisponibles.':'')+profileWarnings(players.concat(units)),!!releveError);
     }catch(e){setStatus('articleStatus',e.message,true);}finally{$('rankingPreview').disabled=false;$('articleRun').disabled=false;$('nationalRun').disabled=false;lockEdition('rankingPreview',false);}
   });
 
