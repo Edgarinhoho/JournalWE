@@ -31,6 +31,15 @@ textarea{width:100%;min-height:180px;background:#101719;color:var(--text);border
   .balance-intro{grid-template-columns:100%;gap:12px}
   .balance-intro>p{justify-self:center;max-width:100%}
 }
+.legend{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:4px 0}
+.legend strong,.legend span{white-space:nowrap}
+.legend .levels{display:flex;align-items:center;gap:6px;padding:0 12px;border-inline:1px solid var(--line)}
+.legend .dot{width:10px;height:10px}
+.levels>span+span::before{content:"·";margin-right:6px}
+@media(max-width:460px){.legend .levels{display:grid;grid-template-columns:1fr 1fr}.levels>span+span::before{content:none}}
+@media(max-width:850px){
+  .legend .levels{order:1;flex-basis:100%;border:0;padding:0;flex-wrap:wrap;white-space:normal}
+}
 </style></head>
 <body><main><nav class="journalwe-nav" aria-label="Navigation principale"><a href="../">JournalWE</a><a href="./" aria-current="page">Ultimus Guidus</a></nav><h1>Ultimus Guidus - Le guide du commando</h1>
 <p class="help">Aperçu de l'article. Copiez le titre dans le champ titre de WarEra et le contenu formaté dans l'éditeur. Les rubriques à compléter sont conservées dans cette version de travail.</p>
@@ -57,9 +66,10 @@ textarea{width:100%;min-height:180px;background:#101719;color:var(--text);border
 <p class="tiptap-block" style="text-align: right;"><img width="450" height="225" src="https://i.ibb.co/1ttMmKH3/neige-ko-hd.png" alt="L&#x27;effet boule de neige"></p>
 <p class="tiptap-block" style="text-align: left;"><img src="https://i.ibb.co/SXkn65kq/auteur.png" alt="Note de l’auteur" width="28" height="28" style="width:28px;height:28px;vertical-align:middle;display:inline-block;margin-right:5px;"> <em>Plus de dégâts, c’est aussi une progression plus rapide dans les rangs militaires, à raison de 0,5 % de dégâts supplémentaires par échelon, pour atteindre 75 % au dernier rang.</em></p>
 </div></div></div></details>
-<p class="tiptap-block" style="text-align: left;"><strong><span style="color:#ffd447">⚡ Impact</span> · <span style="color:#56b5ff">⏱️ Temps consacré</span></strong></p>
-<p class="tiptap-block" style="text-align: left;"><span style="color:#dce5e5"></span><span style="color:#959b9d"><span class="dot">○</span><span class="dot">○</span><span class="dot">○</span></span> Aucun &nbsp; · &nbsp; <span style="color:#dce5e5"><span class="dot full">●</span></span><span style="color:#959b9d"><span class="dot">○</span><span class="dot">○</span></span> Faible &nbsp; · &nbsp; <span style="color:#dce5e5"><span class="dot full">●</span><span class="dot full">●</span></span><span style="color:#959b9d"><span class="dot">○</span></span> Modéré &nbsp; · &nbsp; <span style="color:#dce5e5"><span class="dot full">●</span><span class="dot full">●</span><span class="dot full">●</span></span><span style="color:#959b9d"></span> Important</p>
-<p class="tiptap-block" style="text-align: left;"><img src="https://i.ibb.co/SXkn65kq/auteur.png" alt="Note de l’auteur" width="28" height="28" style="width:28px;height:28px;vertical-align:middle;display:inline-block;margin-right:5px;"> <em>Note de l'auteur</em></p>
+<p class="tiptap-block legend" style="font-size:14px;line-height:1.55">
+<strong><span style="color:#ffd447">⚡ Impact</span> · <span style="color:#56b5ff">⏱️ Temps consacré</span></strong>
+<span class="levels"><span><span style="color:#dce5e5"></span><span style="color:#959b9d"><span class="dot">○</span><span class="dot">○</span><span class="dot">○</span></span> Aucun</span> <span><span style="color:#dce5e5"><span class="dot full">●</span></span><span style="color:#959b9d"><span class="dot">○</span><span class="dot">○</span></span> Faible</span> <span><span style="color:#dce5e5"><span class="dot full">●</span><span class="dot full">●</span></span><span style="color:#959b9d"><span class="dot">○</span></span> Modéré</span> <span><span style="color:#dce5e5"><span class="dot full">●</span><span class="dot full">●</span><span class="dot full">●</span></span><span style="color:#959b9d"></span> Important</span></span>
+<span><img src="https://i.ibb.co/SXkn65kq/auteur.png" alt="Note de l’auteur" width="20" height="20" style="width:20px;height:20px;vertical-align:middle;display:inline-block;"> <em>Note de l'auteur</em></span></p>
 <h2>Prérequis au passage en mode combat</h2>
 <details class="tiptap-collapsible"><summary class="tiptap-collapsible-summary">Disposer d'un socle économique</summary><div data-collapsible-body="" class="tiptap-collapsible-body"><div class="tiptap-collapsible-body-inner"><div class="tiptap-collapsible-body-content"><p class="tiptap-block" style="text-align: left;">Pas de niveau minimum, mais posséder 4 entreprises avec ⚙️Machine Automatisée de niveau 6 sur 7 et 🪑Salles de pause avec 3 employés chacune.</p><p class="tiptap-block" style="text-align: left;"><img src="https://i.ibb.co/SXkn65kq/auteur.png" alt="Note de l’auteur" width="28" height="28" style="width:28px;height:28px;vertical-align:middle;display:inline-block;margin-right:5px;"> <em>Bien qu’onéreux, le niveau 7 de </em>⚙️<em>Machine Automatisée apporte un léger gain, à condition que les entreprises concernées restent actives après le passage en mode combat. Une fois en place, ce n'est que du bonus.</em></p></div></div></div></details>
 <details class="tiptap-collapsible"><summary class="tiptap-collapsible-summary">Avoir une trésorerie minimale</summary><div data-collapsible-body="" class="tiptap-collapsible-body"><div class="tiptap-collapsible-body-inner"><div class="tiptap-collapsible-body-content"><p class="tiptap-block" style="text-align: left;">Pour ne pas dépendre de la revente immédiate de son butin, il est recommandé de disposer d'une trésorerie minimale permettant de financer <strong>deux jours d'équipements et de consommables</strong>.</p><p class="tiptap-block" style="text-align: left;">Prenons l'exemple d'un joueur de niveau 30, entièrement équipé en violet. Ses dépenses quotidiennes sont les suivantes :</p><ul><li><p class="tiptap-block" style="text-align: left;"><strong>Équipements</strong> (5 armes et 15 pièces d'équipement) : 1 000🪙</p></li><li><p class="tiptap-block" style="text-align: left;"><strong>Consommables</strong> (💊Pilule, nourriture et munitions) : 250🪙</p></li></ul><p class="tiptap-block" style="text-align: left;">Sa trésorerie minimale conseillée avant achat est donc de <strong>2 500🪙</strong>.</p><p class="tiptap-block" style="text-align: left;">Une fois ses dépenses quotidiennes engagées, il dispose encore de 1 250🪙 pour financer la journée suivante.</p><p class="tiptap-block" style="text-align: left;"><img src="https://i.ibb.co/SXkn65kq/auteur.png" alt="Note de l’auteur" width="28" height="28" style="width:28px;height:28px;vertical-align:middle;display:inline-block;margin-right:5px;"> <em>J'essaie autant que possible de regrouper mes achats de consommables pour la semaine afin de limiter les allers-retours sur le marché des biens.</em></p></div></div></div></details>
@@ -98,6 +108,12 @@ const zen = copy.content.querySelector('.zen-intro');
 zen.replaceWith(...zen.querySelectorAll('p'));
 const intro = copy.content.querySelector('.balance-intro');
 intro.replaceWith(...intro.querySelectorAll('p'));
+const legend = copy.content.querySelector('.legend');
+legend.querySelector('img').src = 'https://i.ibb.co/NdB3ttQF/legende20.png';
+const levels = legend.querySelector('.levels');
+for (const level of levels.querySelectorAll(':scope > span + span')) level.before('· ');
+levels.before(' │ ');
+levels.after(' │ ');
 for (const img of copy.content.querySelectorAll('img')) {
   const src = warEraImages.get(img.getAttribute('src'));
   if (src) img.setAttribute('src', src);
