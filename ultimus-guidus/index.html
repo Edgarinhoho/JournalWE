@@ -18,6 +18,11 @@ textarea{width:100%;min-height:180px;background:#101719;color:var(--text);border
     .journalwe-nav a:hover,.journalwe-nav a:focus-visible{color:var(--text);outline:1px solid var(--line)}
     .journalwe-nav a[aria-current="page"]{color:var(--text);background:var(--bg);box-shadow:0 0 0 1px var(--line)}
 .dot{display:inline-block;box-sizing:border-box;width:12px;height:12px;border:1px solid currentColor;border-radius:50%;margin:0 1px;vertical-align:middle;font-size:0}.dot.full{background:currentColor}
+.zen-intro{display:flex;align-items:center;gap:20px;margin:16px 0}
+.zen-intro>p,.zen-intro>div>p{margin:0}
+.zen-intro>p{flex:none;width:min(180px,30%)}
+.zen-intro>div>p+p{margin-top:10px}
+@media(max-width:500px){.zen-intro{gap:12px}}
 .balance-intro{display:grid;grid-template-columns:250px 1fr;align-items:center;gap:20px;margin:16px 0}
 .balance-intro>p{margin:0}
 .balance-intro>p:last-child{grid-area:1/1}
@@ -29,8 +34,11 @@ textarea{width:100%;min-height:180px;background:#101719;color:var(--text);border
 <body><main><nav class="journalwe-nav" aria-label="Navigation principale"><a href="../">JournalWE</a><a href="./" aria-current="page">Ultimus Guidus</a></nav><h1>Ultimus Guidus - Le guide du commando</h1>
 <p class="help">Aperçu de l'article. Copiez le titre dans le champ titre de WarEra et le contenu formaté dans l'éditeur. Les rubriques à compléter sont conservées dans cette version de travail.</p>
 <div class="toolbar"><button class="primary" id="copy-rich">Copier pour WarEra</button><button id="copy-title">Copier le titre</button><button id="copy-source">Copier les balises HTML</button><button id="expand">Tout déplier</button><button id="collapse">Tout replier</button><span id="status" role="status"></span></div>
-<article id="article"><p class="tiptap-block" style="text-align: left;"><strong><em>Frapper fort, tous les jours.</em></strong></p>
+<article id="article"><div class="zen-intro">
+<p class="tiptap-block"><img src="commando-zen.png" width="180" height="173" alt="Commando en méditation sur un tas de billets et de pièces"></p>
+<div><p class="tiptap-block" style="text-align: left;"><strong><em>Frapper fort, tous les jours.</em></strong></p>
 <p class="tiptap-block" style="text-align: left;">Le commando est un joueur exclusivement combat qui respecte deux règles d’or. 💊Pilule quotidienne et équilibre financier.</p>
+</div></div>
 <div class="balance-intro">
 <p class="tiptap-block" style="text-align: left;">À partir de cet équilibre financier (<em>sustain</em> en anglais), l'objectif est d'infliger un <strong>maximum de dégâts</strong>. Pour cela, plusieurs pistes s'offrent à vous. Certaines sont accessibles à tous et demandent peu de temps ; d'autres, plus pointues et parfois chronophages, nécessitent davantage d'investissement mais permettent de pousser l'optimisation encore plus loin.</p>
 <p class="tiptap-block" style="text-align: left; margin-bottom:0"><img style="display:block" width="250" height="217" src="https://i.ibb.co/JFyTT0Vj/guide-balance.png" alt="L&#x27;équilibre financier entre les dépenses de combat et les revenus"></p>
@@ -67,12 +75,15 @@ const article=document.getElementById('article'),status=document.getElementById(
 const title="Ultimus Guidus - Le guide du commando";
 // WarEra peut ignorer les dimensions HTML. Seule la copie utilise les PNG à taille réelle.
 const warEraImages = new Map([
+  ['commando-zen.png', 'https://i.ibb.co/KpK61R1N/commando-zen.png'],
   ['https://i.ibb.co/1ttMmKH3/neige-ko-hd.png', 'https://i.ibb.co/pjS2V4W3/neige-ko-450.png'],
   ['https://i.ibb.co/JFyTT0Vj/guide-balance.png', 'https://i.ibb.co/bjbCsdWD/guide-we-balance.png'],
   ['https://i.ibb.co/SXkn65kq/auteur.png', 'https://i.ibb.co/CKjkvGnB/we-auteur.png']
 ]);
 const copy = document.createElement('template');
 copy.innerHTML = article.innerHTML;
+const zen = copy.content.querySelector('.zen-intro');
+zen.replaceWith(...zen.querySelectorAll('p'));
 const intro = copy.content.querySelector('.balance-intro');
 intro.replaceWith(...intro.childNodes);
 for (const img of copy.content.querySelectorAll('img')) {
