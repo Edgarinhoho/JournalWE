@@ -211,7 +211,7 @@
       <h2 id="namesTitle">Copier un nom</h2>
       <button id="namesClose" aria-label="Fermer">✕</button>
     </div>
-    <p id="namesStatus" role="status">Clique sur un nom pour le copier.</p>
+    <p id="namesStatus" role="status">Clique sur une UM pour copier son nom avec le lien vers sa fiche.</p>
     <h3>Unités militaires</h3>
     <small id="namesSource"></small>
     <div id="unitNames"></div>
@@ -584,17 +584,36 @@
   } catch {}
   const nameStatus = text => { $('namesStatus').textContent = text; };
 
-  function nameButton(name) {
+  function nameButton(name, mu) {
+    const link = document.createElement('a');
+    if (/^[a-f0-9]{24}$/i.test(mu)) {
+      link.href = 'https://app.warera.io/mu/' + mu;
+      link.textContent = name;
+    }
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = name;
     button.onclick = async () => {
       try {
-        await navigator.clipboard.writeText(name);
-        nameStatus('Copié · ' + name);
+        if (link.href) {
+          await navigator.clipboard.write([new ClipboardItem({
+            'text/html': new Blob([link.outerHTML], {type:'text/html'}),
+            'text/plain': new Blob([name], {type:'text/plain'})
+          })]);
+          nameStatus('Nom et lien copiés · ' + name);
+        } else {
+          await navigator.clipboard.writeText(name);
+          nameStatus('Nom copié · ' + name);
+        }
       } catch {
+        if (link.href) {
+          button.after(link);
+          link.onclick = event => event.preventDefault();
+          button.hidden = true;
+        }
         const range = document.createRange();
-        range.selectNodeContents(button);
+        if (link.href) range.selectNode(link);
+        else range.selectNodeContents(button);
         window.getSelection().removeAllRanges();
         window.getSelection().addRange(range);
         nameStatus('Nom sélectionné. Utilise la commande Copier.');
@@ -639,7 +658,7 @@
   $('namesOpen').onclick = async () => {
     const request = ++namesRequest;
     const week = weekInput.value === currentEdition() ? weekShift(currentEdition(), -7) : weekInput.value;
-    nameStatus('Clique sur un nom pour le copier.');
+    nameStatus('Clique sur une UM pour copier son nom avec le lien vers sa fiche.');
     showSavedNames();
     $('unitNames').replaceChildren();
     $('namesSource').textContent = 'Lecture du classement…';
@@ -647,16 +666,57 @@
     let units, source;
     try {
       const data = await postToWorker({action:'articleWeek', weekStart:week}, AbortSignal.timeout(8000));
-      units = data.units.map(u => u.name).filter(Boolean);
+      units = data.units.filter(u => u.name && u.mu);
       if (!units.length) throw Error();
       source = 'Classement de la semaine du ' + week.split('-').reverse().join('/');
     } catch {
-      units = ["Cie Nouvelle France", "Commando Mirage", "Commando Verdun", "Commando Serval", "Bataillon Aigle", "Bataillon Baguette", "Bataillon Minier", "Bataillon Orion", "Bataillon MEDITERRA", "Bataillon Camembert"];
+      units = [
+        {
+          "name": "Cie Nouvelle France",
+          "mu": "6a627d5dcd5bf37adb93df85"
+        },
+        {
+          "name": "Commando Mirage",
+          "mu": "6a5d62fb2d0d72c7b6528ca9"
+        },
+        {
+          "name": "Commando Verdun",
+          "mu": "6a580847871313a6601d34f9"
+        },
+        {
+          "name": "Commando Serval",
+          "mu": "6a5b24e57bd0b6376726811e"
+        },
+        {
+          "name": "Bataillon Aigle",
+          "mu": "6a580312db54ac15353ebccc"
+        },
+        {
+          "name": "Bataillon Baguette",
+          "mu": "6a5ccaccec49a1a835c4ad4f"
+        },
+        {
+          "name": "Bataillon Minier",
+          "mu": "6a282e4f0ac9bbfe8a3f2e0b"
+        },
+        {
+          "name": "Bataillon Orion",
+          "mu": "6a5b2517007231bce0b4d8c8"
+        },
+        {
+          "name": "Bataillon MEDITERRA",
+          "mu": "6ab453009fa2252d529da37c"
+        },
+        {
+          "name": "Bataillon Camembert",
+          "mu": "6a25dcfe919f3c8d7c5d9969"
+        }
+      ];
       source = 'Archive indisponible. Liste du 14/12/2026.';
     }
     if (request !== namesRequest) return;
     $('namesSource').textContent = source;
-    $('unitNames').replaceChildren(...[...new Set(units)].sort((a,b)=>a.localeCompare(b,'fr')).map(nameButton));
+    $('unitNames').replaceChildren(...units.sort((a,b)=>a.name.localeCompare(b.name,'fr')).map(u => nameButton(u.name, u.mu)));
   };
 
   function lockEdition(id,locked){
