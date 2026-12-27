@@ -1074,7 +1074,7 @@
     const half=(key,size)=>max(entries.map(e=>measure(e[key],size)/2),measure('—',size)/2);
     const deltaWidth=key=>max(entries.map(e=>measure(e[key],10)),measure('—',10));
     const rankX=33, rankRight=39, rankEnd=rankRight+3+deltaWidth('rankDelta');
-    const unitLeft=rankEnd+6, unitNameEnd=unitLeft+173;
+    const unitLeft=rankEnd+6, unitNameEnd=unitLeft+181;
     if(key==='user')return {rankX,rankRight,unitLeft};
     const membersX=unitNameEnd+gap+half('members',13), membersRight=membersX+half('members',13), membersEnd=membersRight+3+deltaWidth('membersDelta');
     const damageHalf=half('damage',15), damageX=membersEnd+gap+damageHalf;
@@ -1213,14 +1213,14 @@
       txt(n,0,.9,String(n).length===1?10: String(n).length===2?9:7,ink,'center',true,10.4);
       c.restore();
     }
-    function paintName(p,nx,mid,right){
+    function paintName(p,nx,mid,right,isUnit=false){
       const name=p.name||p.username||("ID "+String(p.user||p.mu).slice(-8));
       const v=p.visual?.isPremium?p.visual:null;
       const palette=v&&namePalettes[v.colorScheme];
       const family=p.fontReady?'"'+p.nameFont+'", Arial':'Arial';
       const weight=v&&p.fontReady&&p.nameFont!=='Saira'?400:700;
-      let size=15;c.font=`${weight} ${size}px ${family}, sans-serif`;
-      while(c.measureText(name).width>right-nx&&size>9){size--;c.font=`${weight} ${size}px ${family}, sans-serif`;}
+      let size=isUnit?14:15;c.font=`${weight} ${size}px ${family}, sans-serif`;
+      while(!isUnit&&c.measureText(name).width>right-nx&&size>9){size--;c.font=`${weight} ${size}px ${family}, sans-serif`;}
       c.save();c.textAlign='left';c.textBaseline='middle';
       const width=Math.max(1,Math.min(c.measureText(name).width,right-nx));
       const effect=v?.usernameEffect||'none';
@@ -1269,7 +1269,7 @@
         c.drawImage(im,(im.width-side)/2,(im.height-side)/2,side,side,ax-diameter/2,mid-diameter/2,diameter,diameter);c.restore();
       }
       const name=p.name||p.username||('ID '+String(p[key]).slice(-8)), nx=avatarLeft+slot+(units?5:7);
-      paintName(p,nx,mid,monthlyBoard?280:units?grid.unitNameEnd:nameEnd);
+      paintName(p,nx,mid,monthlyBoard?280:units?grid.unitNameEnd:nameEnd,units);
       if(releve||monthlyBoard)txt(Number.isInteger(p.playerLevel)?p.playerLevel:'—',monthlyBoard?307:youth?278:280,mid,14,Number.isInteger(p.playerLevel)?'#fff':'#aab7c7');
       if(units){const n=p.memberCount,valid=Number.isInteger(n)&&n>=0;txt(valid?String(n)+(p.memberCountProvisional?'*':''):'—',grid.membersRight,mid,13,valid?'#fff':'#aab7c7','right');change(valid&&Number.isInteger(prior?.memberCount)?n-prior.memberCount:null,grid.membersRight+3,mid,false);}
       if(!units&&p.muBitmap){const im=p.muBitmap,scale=(youth?diameter:releve?20:slot)/Math.max(im.width,im.height);c.drawImage(im,umX-im.width*scale/2,mid-im.height*scale/2,im.width*scale,im.height*scale);}
