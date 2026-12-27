@@ -1076,7 +1076,7 @@
     const rankX=33, rankRight=39, rankEnd=rankRight+3+deltaWidth('rankDelta');
     const unitLeft=rankEnd+6, unitNameEnd=unitLeft+181;
     if(key==='user')return {rankX,rankRight,unitLeft};
-    const membersX=unitNameEnd+gap+half('members',13), membersRight=membersX+half('members',13), membersEnd=membersRight+3+deltaWidth('membersDelta');
+    const membersX=unitNameEnd+(perMember?6:gap)+half('members',13), membersRight=membersX+half('members',13), membersEnd=membersRight+3+deltaWidth('membersDelta');
     const damageHalf=half('damage',15), damageX=membersEnd+gap+damageHalf;
     const damageRight=damageX+damageHalf;
     const damageEnd=damageRight+5+max(entries.map(e=>measure(e.damageDelta,10)));
