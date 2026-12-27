@@ -1072,23 +1072,23 @@
       };
     });
     const half=(key,size)=>max(entries.map(e=>measure(e[key],size)/2),measure('—',size)/2);
-    const right=(key,size,deltaKey,space)=>max(entries.map(e=>measure(e[key],size)/2+space+measure(e[deltaKey],10,false)),measure('—',size)/2+space+measure('—',10,false));
-    const rankX=33, rankEnd=rankX+right('rank',20,'rankDelta',3);
+    const deltaWidth=key=>max(entries.map(e=>measure(e[key],10)),measure('—',10));
+    const rankX=33, rankRight=39, rankEnd=rankRight+3+deltaWidth('rankDelta');
     const unitLeft=rankEnd+6, unitNameEnd=unitLeft+173;
-    if(key==='user')return {rankX,unitLeft};
-    const membersX=unitNameEnd+gap+half('members',13), membersEnd=membersX+right('members',13,'membersDelta',3);
+    if(key==='user')return {rankX,rankRight,unitLeft};
+    const membersX=unitNameEnd+gap+half('members',13), membersRight=membersX+half('members',13), membersEnd=membersRight+3+deltaWidth('membersDelta');
     const damageHalf=half('damage',15), damageX=membersEnd+gap+damageHalf;
     const damageRight=damageX+damageHalf;
     const damageEnd=damageRight+5+max(entries.map(e=>measure(e.damageDelta,10)));
     const averageX=perMember?damageEnd+gap+24:null;
     const worldStart=perMember?averageX+24+gap:damageEnd+gap;
-    const worldX=worldStart+half('world',15), worldRight=worldX+half('world',15), worldEnd=worldX+right('world',15,'worldDelta',5), worldHeader=(worldStart+worldEnd)/2;
+    const worldX=worldStart+half('world',15), worldRight=worldX+half('world',15), worldEnd=worldRight+5+deltaWidth('worldDelta'), worldHeader=(worldStart+worldEnd)/2;
     const leagueIcon=worldEnd+gap+max(['♛','♦','»'].map(v=>measure(v,11)/2));
     const leagueName=leagueIcon+7, leagueNameWidth=max(entries.map(e=>measure(e.league,11)),measure('Platinum III',11));
     const leagueRank=leagueName+leagueNameWidth+4, leagueEnd=leagueRank+max(entries.map(e=>measure(e.leagueRank,12)),measure('—',12));
     const bestLeft=leagueEnd+gap,bestName=bestLeft+31,bestNameEnd=bestName+114;
     const bestDamage=bestNameEnd+4+2*half('best',13), bestEnd=bestDamage+(rows.some(p=>p.bestProvisional)?measure('*',13):0);
-    return {rankX,unitLeft,unitNameEnd,membersX,damageX,damageRight,damageEnd,averageX,worldX,worldRight,worldHeader,leagueIcon,leagueName,leagueRank,leagueHeader:leagueName+leagueNameWidth/2,bestLeft,bestName,bestNameEnd,bestDamage,bestHeader:(bestLeft+bestEnd)/2,width:Math.ceil(bestEnd+16)};
+    return {rankX,rankRight,membersRight,unitLeft,unitNameEnd,membersX,damageX,damageRight,damageEnd,averageX,worldX,worldRight,worldHeader,leagueIcon,leagueName,leagueRank,leagueHeader:leagueName+leagueNameWidth/2,bestLeft,bestName,bestNameEnd,bestDamage,bestHeader:(bestLeft+bestEnd)/2,width:Math.ceil(bestEnd+16)};
   }
   function drawRanking(target, rows, previous, units, date, monthly=null, releve=false, monthlyBoard=null){
     const publication=new Date(+date+7*86400000), firstMonday=publication.getUTCDate()<=7;
@@ -1139,9 +1139,12 @@
     const unitMillions=units&&sizes.top===20;
     const totalDamage=unitMillions?millionValue:millions;
     function deltaLabel(n,damage){return !Number.isFinite(n)?'—':n===0?'=':(n>0?'+':'-')+(damage?totalDamage(n):Math.abs(n));}
-    function change(n,x,y,damage){const valid=Number.isFinite(n);txt(deltaLabel(n,damage),x,y,10,!valid||n===0?'#aab7c7':n>0?'#70dc9c':'#ff858d',units&&damage?'right':'left');}
+    function change(n,x,y,damage){const valid=Number.isFinite(n);txt(deltaLabel(n,damage),x,y,10,!valid||n===0?'#aab7c7':n>0?'#70dc9c':'#ff858d','left');}
     let worldCenter=units?grid.worldHeader:worldX+(releve?0:9);
-    let worldRight=units?grid.worldRight:youth?548:500;
+    let worldRight=units?grid.worldRight:youth?548:releve?500:440;
+    // Shared anchors keep every change in a column on the same vertical line.
+    const rankRight=youth?35:rankGrid?.rankRight;
+    const damageRight=units?grid.damageRight:damageX+(youth?6:top20?30:28);
     if(top20){
       // Center the full rank + change block in the space left by weekly damage.
       c.save();
@@ -1154,7 +1157,7 @@
       for(const row of rows){
         const prior=old.get(row.user);
         const delta=deltaLabel(prior?row.value-prior.value:null,true);
-        damageEnd=Math.max(damageEnd,damageX+width(millions(row.value),15,60)/2+5+width(delta,10));
+        damageEnd=Math.max(damageEnd,damageRight+5+width(delta,10));
         rankWidth=Math.max(rankWidth,width('#'+row.rank,15,39));
         deltaWidth=Math.max(deltaWidth,width(deltaLabel(prior?.rank-row.rank,false),10));
       }
@@ -1254,10 +1257,10 @@
         rect(10,y,w-20,rh-1,fade);
         rect(10,y,3,rh-1,metal);
       }
-      txt(i+1,youth?29:rankX,mid,20,['#e9c66c','#d0dae5','#b97658'][i]||'#fff');
+      txt(i+1,rankRight??rankX,mid,20,['#e9c66c','#d0dae5','#b97658'][i]||'#fff',rankRight?'right':'center');
       const previousFR=prior?(prior.rankFR??(previous.findIndex(q=>q[key]===p[key])+1)):null;
       if(youth)change(Number.isInteger(prior?.releveRank)?prior.releveRank-(i+1):null,38,mid,false);
-      else if(!releve&&!monthlyBoard)change(previousFR===null?null:previousFR-(i+1),(rankX)+c.measureText(String(i+1)).width/2+3,mid,false);
+      else if(!releve&&!monthlyBoard)change(previousFR===null?null:previousFR-(i+1),rankRight+3,mid,false);
       const slot=units?30:monthlyBoard?26:24, avatarLeft=youth?67:rankGrid?.unitLeft??85, ax=avatarLeft+slot/2;
       const diameter=!units&&!monthlyBoard&&sizes.top===20?28:slot;
       if(p.bitmap){
@@ -1268,16 +1271,14 @@
       const name=p.name||p.username||('ID '+String(p[key]).slice(-8)), nx=avatarLeft+slot+(units?5:7);
       paintName(p,nx,mid,monthlyBoard?280:units?grid.unitNameEnd:nameEnd);
       if(releve||monthlyBoard)txt(Number.isInteger(p.playerLevel)?p.playerLevel:'—',monthlyBoard?307:youth?278:280,mid,14,Number.isInteger(p.playerLevel)?'#fff':'#aab7c7');
-      if(units){const n=p.memberCount,valid=Number.isInteger(n)&&n>=0;txt(valid?String(n)+(p.memberCountProvisional?'*':''):'—',grid.membersX,mid,13,valid?'#fff':'#aab7c7');change(valid&&Number.isInteger(prior?.memberCount)?n-prior.memberCount:null,grid.membersX+c.measureText(valid?String(n)+(p.memberCountProvisional?'*':''):'—').width/2+3,mid,false);}
+      if(units){const n=p.memberCount,valid=Number.isInteger(n)&&n>=0;txt(valid?String(n)+(p.memberCountProvisional?'*':''):'—',grid.membersRight,mid,13,valid?'#fff':'#aab7c7','right');change(valid&&Number.isInteger(prior?.memberCount)?n-prior.memberCount:null,grid.membersRight+3,mid,false);}
       if(!units&&p.muBitmap){const im=p.muBitmap,scale=(youth?diameter:releve?20:slot)/Math.max(im.width,im.height);c.drawImage(im,umX-im.width*scale/2,mid-im.height*scale/2,im.width*scale,im.height*scale);}
       if(monthlyBoard){if(p.muName)txt(p.muName,369,mid,12,'#fff','left',true,116,false,true);else if(!p.muBitmap)txt('—',413,mid,12,'#aab7c7');}
       const damageText=totalDamage(p.value)+(monthlyBoard&&p.approximate?'*':''), rankText='#'+p.rank;
-      if(youth){
-        const damageRight=damageX+6;
-        txt(damageText,damageRight,mid,15,'#fff','right',true,68);
+      if(monthlyBoard)txt(damageText,damageX,mid,15,'#fff','center',true,100);
+      else{
+        txt(damageText,damageRight,mid,15,'#fff','right',true,units?Infinity:youth?68:top20?60:56);
         change(prior?p.value-prior.value:null,damageRight+5,mid,true);
-      }else{
-      txt(damageText,units?grid.damageRight:damageX,mid,15,'#fff',units?'right':'center',true,monthlyBoard?100:top20?60:fighterGrid?56:Infinity);if(!monthlyBoard)change(prior? p.value-prior.value:null,units?grid.damageEnd:damageX+Math.min(top20?60:Infinity,c.measureText(damageText).width)/2+5,mid,true);
       }
       if(monthlyBoard){(p.trophies||[]).slice(0,3).forEach((n,j)=>{if(Number.isInteger(n)&&n>0)paintMonthlyTrophy(618+j*32,mid,n,j);});return;}
       if(grid?.averageX){
@@ -1286,16 +1287,8 @@
         txt(average,grid.averageX,mid,13,valid?'#fff':'#aab7c7','center',true,48);
       }
       const worldDelta=prior&&Number.isFinite(prior.rank)?prior.rank-p.rank:null;
-      if(sizes.top===20){
-        txt(rankText,worldRight,mid,15,'#fff','right',units?Infinity:releve?55:39);
-        change(worldDelta,worldRight+5,mid,false);
-      }else if(units){
-        const deltaText=!Number.isFinite(worldDelta)?'—':worldDelta===0?'=':(worldDelta>0?'+':'-')+Math.abs(worldDelta);
-        c.font='bold 15px Arial, sans-serif';const rankWidth=c.measureText(rankText).width;
-        c.font='bold 10px Arial, sans-serif';const deltaWidth=c.measureText(deltaText).width;
-        const left=grid.worldHeader-(rankWidth+5+deltaWidth)/2;
-        txt(rankText,left+rankWidth/2,mid,15);change(worldDelta,left+rankWidth+5,mid,false);
-      }else{txt(rankText,worldX,mid,15);change(worldDelta,worldX+c.measureText(rankText).width/2+5,mid,false);}
+      txt(rankText,worldRight,mid,15,'#fff','right',true,units?Infinity:releve?55:39);
+      change(worldDelta,worldRight+5,mid,false);
       const l=p.league;
       if(l){const d=l.division, label=units?(d===15?'♛ ':d>=9?'♦ ':'» ')+(divisions[d]||'—'):'✦ Niv.'+l.levelAvg;
         const tier=Math.floor(d/3),modern=units&&sizes.top===20&&!!divisions[d];
@@ -1318,9 +1311,9 @@
           const compact=+date>=Date.UTC(2026,11,21);
           const winner=m.rank===1&&monthly.complete;
           txt(millions(m.value).replace(/ M$/,'M'),compact?650:620,mid,13,'#fff',compact?'right':'center',true,compact?60:Infinity);
-          const rankX=compact?684:672;
-          txt('#'+m.rank,rankX,mid,12,['','#e9c66c',top20?'#9ebde0':'#d0dae5','#b97658'][m.rank]||'#fff',compact?'right':'center');
-          change(m.delta,compact?rankX+5:692,mid,false);
+          const rankX=compact?684:687;
+          txt('#'+m.rank,rankX,mid,12,['','#e9c66c',top20?'#9ebde0':'#d0dae5','#b97658'][m.rank]||'#fff','right');
+          change(m.delta,rankX+5,mid,false);
           if(winner){
             c.save();if(compact)c.translate(6,0);
             c.fillStyle='#e9c66c';c.strokeStyle='#e9c66c';c.lineWidth=1;c.beginPath();c.moveTo(651,mid-5);c.lineTo(659,mid-5);c.lineTo(658,mid);c.quadraticCurveTo(655,mid+4,652,mid);c.closePath();c.fill();c.strokeRect(649,mid-4,3,4);c.strokeRect(658,mid-4,3,4);c.fillRect(654,mid+2,2,3);c.fillRect(652,mid+5,6,1);
