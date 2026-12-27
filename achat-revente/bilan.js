@@ -42,11 +42,51 @@ async function load(file){
   }
   return data;
  }
- const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(raw.trim()),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
- const blob=new Uint8Array(await (await fetch('bilan.bin')).arrayBuffer());
- const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:blob.slice(0,12)},key,blob.slice(12));
- return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+ const key=await crypto.subtle.importKey('raw',decode(raw.trim()),'AES-GCM',false,['decrypt']);
+ return download(key);
 }
+let access=null,updated='',busy=false;
+const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const decrypt=(key,buf)=>crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
+async function download(key){
+ const res=await fetch('bilan.bin',{cache:'no-store'});
+ if(!res.ok)throw Error();
+ const blob=new Uint8Array(await res.arrayBuffer());
+ let bytes;
+ if(blob[0]===123 && blob[1]===34){
+  const box=JSON.parse(new TextDecoder().decode(blob));
+  if(box.version!==2)throw Error();
+  const pk=await crypto.subtle.importKey('pkcs8',await decrypt(key,decode(box.wrapped)),{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
+  const secret=await crypto.subtle.decrypt({name:'RSA-OAEP'},pk,decode(box.session));
+  bytes=await decrypt(await crypto.subtle.importKey('raw',secret,'AES-GCM',false,['decrypt']),decode(box.data));
+ }else bytes=await decrypt(key,blob);
+ const result=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+ return Array.isArray(result)?{rows:result,key,updated:''}:{...result,key};
+}
+function display(result){
+ const local=Array.isArray(result);
+ const when=local?'':result.updated;
+ render(local?result:result.rows);
+ access=local?null:result.key;
+ updated=when;
+ $('sync').textContent=local?'Export local · actualisation désactivée':when?'Dernière collecte · '+dateFmt.format(new Date(when))+' (Paris)'+(Date.now()-Date.parse(when)>36*3600000?' · Mise à jour en retard':''):'Archive du 27 décembre 2026';
+}
+let lastCheck=0;
+async function refresh(){
+ if(!access||busy||document.hidden||Date.now()-lastCheck<60000)return;
+ lastCheck=Date.now();
+ const key=access;
+ try{
+  const fresh=await download(key);
+  if(access!==key||busy)return;
+  if(fresh.updated>updated)display(fresh);
+  $('error').textContent='';
+ }catch{
+  if(access===key)$('error').textContent='Actualisation indisponible. Dernier bilan conservé.';
+ }
+}
+setInterval(refresh,30*60*1000);
+document.addEventListener('visibilitychange',refresh);
 function render(data){
  const groups=new Map(),weekly=new Map(),pairs=[];
  data.sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
@@ -115,9 +155,9 @@ function render(data){
 $('lock').onclick=()=>location.reload();
 $('file').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
- e.target.value='';$('error').textContent='';e.target.disabled=true;
+ e.target.value='';$('error').textContent='';busy=true;e.target.disabled=true;
  try{
-  render(await load(file));$('report').hidden=$('lock').hidden=false;$('open').hidden=true;$('choose').textContent='Changer de fichier';
+  display(await load(file));$('report').hidden=$('lock').hidden=false;$('open').hidden=true;$('choose').textContent='Changer de fichier';
  }catch{$('error').textContent='Ouverture impossible. Vérifie ton fichier d’accès ou ton export transactions.jsonl.'}
- finally{e.target.disabled=false}
+ finally{busy=false;e.target.disabled=false}
 };
