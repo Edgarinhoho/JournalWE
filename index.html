@@ -1128,7 +1128,7 @@
     if(parkingWeek)c.translate(0,63);
     rect(10,61,w-20,25,'#26384d');
     const top20=!!fighterGrid&&sizes.top===20;
-    const monthShift=top20?20:0; // 40 px on the exported canvas
+    const monthShift=top20?5:0; // 10 px on the exported canvas
     const nameEnd=top20?255:youth?247:252;
     const legacyReleve=releve&&sizes.top===15;
     const damageX=monthlyBoard?537:units?grid.damageX:youth?421:releve?365:top20?316:310, worldX=units?grid.worldX:youth?540:releve?488:424, umX=monthlyBoard?351:youth?332:releve?320:top20?270:267, leagueX=units?grid.leagueHeader:youth?652:releve?625:525;
