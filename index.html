@@ -1319,7 +1319,7 @@
           const winner=m.rank===1&&monthly.complete;
           txt(millions(m.value).replace(/ M$/,'M'),compact?650:620,mid,13,'#fff',compact?'right':'center',true,compact?60:Infinity);
           const rankX=compact?684:672;
-          txt('#'+m.rank,rankX,mid,12,['','#e9c66c','#d0dae5','#b97658'][m.rank]||'#fff',compact?'right':'center');
+          txt('#'+m.rank,rankX,mid,12,['','#e9c66c',top20?'#9ebde0':'#d0dae5','#b97658'][m.rank]||'#fff',compact?'right':'center');
           change(m.delta,compact?rankX+5:692,mid,false);
           if(winner){
             c.save();if(compact)c.translate(6,0);
