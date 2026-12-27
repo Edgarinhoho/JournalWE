@@ -187,6 +187,9 @@
     #names h3 {margin-top:16px;font-size:16px}
     #names small {color:var(--muted)}
     #namesStatus {color:var(--accent);margin:8px 0;overflow-wrap:anywhere}
+    #lookupStatus {font-size:14px;color:var(--accent);margin-top:6px}
+    #playerChoices {display:flex;flex-wrap:wrap;gap:6px}
+    #playerChoices button {max-width:100%}
     #unitNames {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:6px;margin-top:8px}
     #names button,#newName {padding:9px 11px;font-size:14px}
     #names button[type=button],#newName,#namesClose {background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;text-align:left;overflow-wrap:anywhere}
@@ -219,9 +222,12 @@
     <small>Enregistrés uniquement dans ce navigateur.</small>
     <div id="savedNames"></div>
     <form id="nameForm">
-      <input id="newName" aria-label="Nom à ajouter" placeholder="UM, joueur, organisation…" maxlength="120" required>
+      <input id="newName" autocomplete="off" aria-controls="playerChoices" aria-label="Nom à ajouter" placeholder="UM, joueur, organisation…" maxlength="120" required>
       <button>Ajouter</button>
     </form>
+    <small>Recherche WarEra dès 2 lettres. « Ajouter » enregistre le texte libre.</small>
+    <div id="lookupStatus" role="status"></div>
+    <div id="playerChoices" aria-label="Joueurs WarEra" role="group"></div>
   </dialog>
 
   <section class="panel">
@@ -580,19 +586,19 @@
   let savedNames = [];
   try {
     const saved = JSON.parse(localStorage.getItem(nameKey));
-    if (Array.isArray(saved)) savedNames = saved.filter(n => typeof n === 'string');
+    if (Array.isArray(saved)) savedNames = saved.filter(n => typeof n === 'string' || (typeof n?.name === 'string' && /^[a-f0-9]{24}$/i.test(n.id)));
   } catch {}
   const nameStatus = text => { $('namesStatus').textContent = text; };
 
-  function nameButton(name, mu) {
-    const value = mu ? '@mu:' + mu : name;
+  function nameButton(name, mu, playerId) {
+    const value = mu ? '@mu:' + mu : playerId ? '@' + playerId : name;
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = name;
     button.onclick = async () => {
       try {
         await navigator.clipboard.writeText(value);
-        nameStatus((mu ? 'Mention copiée · ' : 'Nom copié · ') + name);
+        nameStatus((mu || playerId ? 'Mention copiée · ' : 'Nom copié · ') + name);
       } catch {
         nameStatus('Copie manuelle ');
         const field = document.createElement('input');
@@ -608,14 +614,15 @@
   }
 
   function showSavedNames() {
-    $('savedNames').replaceChildren(...savedNames.map(name => {
+    $('savedNames').replaceChildren(...savedNames.map(entry => {
+      const name = typeof entry === 'string' ? entry : '@' + entry.name;
       const row = document.createElement('div');
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.textContent = 'Retirer';
       remove.setAttribute('aria-label', 'Retirer ' + name);
-      remove.onclick = () => saveNames(savedNames.filter(n => n !== name), 'Nom retiré.');
-      row.append(nameButton(name), remove);
+      remove.onclick = () => saveNames(savedNames.filter(n => n !== entry), 'Nom retiré.');
+      row.append(nameButton(name, null, entry.id), remove);
       return row;
     }));
   }
@@ -629,8 +636,80 @@
     } catch { nameStatus('Stockage indisponible. Modification temporaire.'); }
   }
 
+  const pseudoInput = $('newName');
+  const suggestions = $('playerChoices');
+  let lookupTimer, lookup;
+  function resetChoices() {
+    clearTimeout(lookupTimer);
+    lookup?.abort();
+    suggestions.replaceChildren();
+    $('lookupStatus').textContent = '';
+  }
+  $('names').addEventListener('close', resetChoices);
+  pseudoInput.addEventListener('input', () => {
+    resetChoices();
+    const searchText = pseudoInput.value.trim().replace(/^@/, '');
+    if (searchText.length < 2 || !/^[\p{L}\p{N}_.-]{2,40}$/u.test(searchText)) return;
+    lookupTimer = setTimeout(async () => {
+      const controller = new AbortController();
+      lookup = controller;
+      const {signal} = controller;
+      const timer = setTimeout(() => controller.abort('timeout'), 9000);
+      const status = $('lookupStatus');
+      status.textContent = 'Recherche en cours…';
+      async function query(route, input) {
+        const response = await fetch('https://api2.warera.io/trpc/' + route +
+          encodeURIComponent(JSON.stringify(input)), {signal, credentials:'omit'});
+        if (!response.ok) throw Error();
+        return response.json();
+      }
+      try {
+        const result = await query('search.searchAnything?input=', {searchText});
+        if (signal.aborted) return;
+        const ids = result.result.data.userIds.slice(0,5);
+        if (ids.length) {
+          const profiles = await query(ids.map(() => 'user.getUserLite').join(',') + '?batch=1&input=',
+            Object.fromEntries(ids.map((userId,i) => [i,{userId}])));
+          if (signal.aborted) return;
+          for (const profile of profiles) {
+            const player = profile.result?.data;
+            if (!player?.username || !ids.includes(player._id)) continue;
+            const choice = document.createElement('button');
+            choice.type = 'button';
+            choice.textContent = '@' + player.username;
+            choice.onclick = () => {
+              const entry = {name:player.username, id:player._id};
+              resetChoices();
+              pseudoInput.value = '';
+              if (savedNames.some(n => n.id === entry.id)) return nameStatus('Joueur déjà enregistré.');
+              saveNames([...savedNames,entry], 'Joueur ajouté. Clique sur son pseudo pour copier sa mention.');
+            };
+            suggestions.append(choice);
+          }
+        }
+        status.textContent = suggestions.childElementCount ? 'Choisis un joueur pour ajouter sa mention.' : 'Aucun joueur trouvé. Tu peux ajouter le texte tel quel.';
+        if (suggestions.childElementCount) suggestions.scrollIntoView({block:'nearest'});
+      } catch {
+        if (!signal.aborted || signal.reason === 'timeout') status.textContent = 'Recherche indisponible. La saisie libre reste possible.';
+      } finally { clearTimeout(timer); }
+    }, 350);
+  });
+  pseudoInput.addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown' && suggestions.firstChild) {
+      event.preventDefault();
+      suggestions.firstChild.focus();
+    }
+  });
+  suggestions.addEventListener('keydown', event => {
+    if (!['ArrowDown','ArrowUp'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'ArrowDown' ? event.target.nextElementSibling : event.target.previousElementSibling;
+    (next || pseudoInput).focus();
+  });
+
   $('nameForm').onsubmit = event => {
     event.preventDefault();
+    resetChoices();
     const name = $('newName').value.trim();
     if (!name) return nameStatus('Saisis un nom.');
     if (savedNames.includes(name)) return nameStatus('Ce nom est déjà enregistré.');
