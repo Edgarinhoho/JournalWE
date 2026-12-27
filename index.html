@@ -276,8 +276,8 @@
     <p><label>Mot de passe de publication : <input id="monthlyToken" type="password" autocomplete="off"></label></p>
     <p><label>Mois : <input id="monthlyMonth" type="month"></label> <button id="monthlyCurrent">Mois en cours</button> <button id="monthlyPreview">Aperçu Top 70 mensuel</button> <button id="monthlyPublish">Générer l’article mensuel</button> <button id="obusPreview">Afficher l’Obus d’Or</button></p>
     <p id="monthlyStatus" role="status" class="note"></p>
-    <div id="monthlyArticleTextLinks" hidden></div><textarea id="monthlyArticleText" readonly hidden style="width:100%;min-height:100px"></textarea>
-    <p><button id="monthlyCopy" disabled>Copier le Markdown mensuel</button></p>
+    <div id="monthlyArticleTextLinks" hidden></div><div id="monthlyArticleText" hidden aria-label="Aperçu de l’article mensuel WarEra"></div>
+    <p><button id="monthlyCopy" disabled>Copier l’article mensuel</button></p>
     <div id="obusWrap" hidden>
       <h3>L’Obus d’Or</h3>
       <p class="note" role="status" id="obusStatus"></p>
@@ -1748,7 +1748,7 @@
       if(publish){
         setStatus('monthlyStatus','Hébergement ImgBB du Top 70…');
         const result=await postToWorker({action:'publishMonthlyBanner',month,token,rankingSize:70,image:$('monthlyCanvas').toDataURL('image/png').split(',')[1]});
-        $('monthlyArticleText').value='![Les combattants du mois – Top 70]('+result.url+')';
+        $('monthlyArticleText').replaceChildren(articleImage(result.url,'Les combattants du mois – Top 70'));
         imageLinks('monthlyArticleText',[[$('monthlyCanvas'),'Top 70']]);$('monthlyArticleText').hidden=false;$('monthlyCopy').disabled=false;
         setStatus('monthlyStatus','Article mensuel prêt à copier.'+warnings);
       }else setStatus('monthlyStatus',(data.final?'Archive mensuelle définitive.':'Aperçu mensuel provisoire – aucune publication.')+warnings);
@@ -1798,9 +1798,7 @@
     note.textContent='Dans WarEra, colle une URL à la fois dans « Image URL », puis appuie sur « Add Image ». Si i.ibb.co est refusé, télécharge le PNG et utilise le lien direct fourni par Postimages.';
     box.replaceChildren(note);
     box.hidden=false;
-    const urls=field==='articleText'
-      ? Array.from($(field).querySelectorAll('img'),img=>img.src)
-      : $(field).value.split('\n').filter(Boolean).map(line=>line.slice(line.indexOf('](')+2,-1));
+    const urls=Array.from($(field).querySelectorAll('img'),img=>img.src);
     banners.forEach(([,label],i)=>{
       const row=document.createElement('p'), input=document.createElement('input'), copy=document.createElement('button');
       input.readOnly=true;
@@ -1841,7 +1839,7 @@
     box.append(save);
   }
 
-  $('monthlyCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('monthlyArticleText').value);setStatus('monthlyStatus','Article mensuel copié.');}catch{setStatus('monthlyStatus','Copie automatique impossible : sélectionne le texte.',true);}});
+  $('monthlyCopy').addEventListener('click',()=>copyArticle($('monthlyArticleText'),'monthlyStatus'));
   $('monthlyDownload').addEventListener('click',()=>{$('monthlyCanvas').toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='JournalWE-Top70-'+$('monthlyDownload').dataset.month+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');});
   $('articleRun').addEventListener('click',async()=>{
     const button=$('articleRun'),week=weekInput.value,token=$('publishToken').value;
