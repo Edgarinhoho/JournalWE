@@ -211,7 +211,7 @@
       <h2 id="namesTitle">Copier un nom</h2>
       <button id="namesClose" aria-label="Fermer">✕</button>
     </div>
-    <p id="namesStatus" role="status">Clique sur une UM pour copier son nom avec le lien vers sa fiche.</p>
+    <p id="namesStatus" role="status">Clique sur une UM pour copier sa mention WarEra (@mu:identifiant).</p>
     <h3>Unités militaires</h3>
     <small id="namesSource"></small>
     <div id="unitNames"></div>
@@ -585,38 +585,23 @@
   const nameStatus = text => { $('namesStatus').textContent = text; };
 
   function nameButton(name, mu) {
-    const link = document.createElement('a');
-    if (/^[a-f0-9]{24}$/i.test(mu)) {
-      link.href = 'https://app.warera.io/mu/' + mu;
-      link.textContent = name;
-    }
+    const value = mu ? '@mu:' + mu : name;
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = name;
     button.onclick = async () => {
       try {
-        if (link.href) {
-          await navigator.clipboard.write([new ClipboardItem({
-            'text/html': new Blob([link.outerHTML], {type:'text/html'}),
-            'text/plain': new Blob([name], {type:'text/plain'})
-          })]);
-          nameStatus('Nom et lien copiés · ' + name);
-        } else {
-          await navigator.clipboard.writeText(name);
-          nameStatus('Nom copié · ' + name);
-        }
+        await navigator.clipboard.writeText(value);
+        nameStatus((mu ? 'Mention copiée · ' : 'Nom copié · ') + name);
       } catch {
-        if (link.href) {
-          button.after(link);
-          link.onclick = event => event.preventDefault();
-          button.hidden = true;
-        }
-        const range = document.createRange();
-        if (link.href) range.selectNode(link);
-        else range.selectNodeContents(button);
-        window.getSelection().removeAllRanges();
-        window.getSelection().addRange(range);
-        nameStatus('Nom sélectionné. Utilise la commande Copier.');
+        nameStatus('Copie manuelle ');
+        const field = document.createElement('input');
+        field.readOnly = true;
+        field.value = value;
+        field.setAttribute('aria-label', 'Texte à copier');
+        $('namesStatus').append(field);
+        field.focus();
+        field.select();
       }
     };
     return button;
@@ -658,7 +643,7 @@
   $('namesOpen').onclick = async () => {
     const request = ++namesRequest;
     const week = weekInput.value === currentEdition() ? weekShift(currentEdition(), -7) : weekInput.value;
-    nameStatus('Clique sur une UM pour copier son nom avec le lien vers sa fiche.');
+    nameStatus('Clique sur une UM pour copier sa mention WarEra (@mu:identifiant).');
     showSavedNames();
     $('unitNames').replaceChildren();
     $('namesSource').textContent = 'Lecture du classement…';
