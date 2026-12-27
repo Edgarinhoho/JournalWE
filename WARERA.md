@@ -58,7 +58,7 @@ Le test en jeu portait sur les cinq images de la semaine 51. Les deux boutons ut
 [Le test](tests/warera.py) utilise Chromium avec des données fictives, sans accès à WarEra, ImgBB ou aux archives. Il vérifie les deux formats du presse-papiers, le collage dans un éditeur HTML, l’ordre des images et la sélection de secours. Il ne valide pas les futures évolutions de l’éditeur du jeu.
 
 ```sh
-python -m pip install playwright==1.55.0
+python -m pip install playwright==1.62.0
 python -m playwright install chromium
 python tests/warera.py
 ```
