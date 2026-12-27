@@ -1131,8 +1131,8 @@
     const monthShift=top20?5:0; // 10 px on the exported canvas
     const nameEnd=top20?255:youth?247:252;
     const legacyReleve=releve&&sizes.top===15;
-    const damageX=monthlyBoard?537:units?grid.damageX:youth?421:releve?365:top20?316:310, worldX=units?grid.worldX:youth?540:releve?488:424, umX=monthlyBoard?351:youth?332:releve?320:top20?270:267, leagueX=units?grid.leagueHeader:youth?652:releve?625:525;
-    const leagueBadgeX=legacyReleve?600:releve?leagueX-11:509;
+    const damageX=monthlyBoard?537:units?grid.damageX:youth?421:releve?365:top20?325:310, worldX=units?grid.worldX:youth?540:releve?488:424, umX=monthlyBoard?351:youth?332:releve?320:top20?275:267, leagueX=units?grid.leagueHeader:youth?652:releve?625:top20?538:525;
+    const leagueBadgeX=legacyReleve?600:releve?leagueX-11:top20?leagueX-16:509;
     const leagueRankX=units?grid.leagueRank:legacyReleve?653:leagueBadgeX+(sizes.top===20?41:44);
     const key=units?'mu':'user', old=new Map(previous.map(p=>[p[key],p])), rh=units?37:parkingWeek?27.8:32;
     const millions=n=>millionValue(n)+(monthlyBoard||releve?'M':' M');
@@ -1175,7 +1175,7 @@
     }
     if(monthlyBoard){[['RANG FR',46],['NOM',184],['NIVEAU',307],['UM',413],['DÉGÂTS',damageX],['PALMARÈS',650]].forEach(([t,x])=>columnTitle(t,x));}
     else{
-    [[releve?'RANG':'RANG FR',rankGrid?rankX+1:rankX],[units?'UNITÉ MILITAIRE':'NOM',units?grid.unitLeft+104:fighterGrid?(fighterGrid.unitLeft+31+nameEnd)/2:youth?155:185],[unitMillions?'DÉGÂTS (M)':'DÉGÂTS',unitMillions?(grid.membersX+grid.averageX)/2:damageX],['RANG MONDE',worldCenter],[units?'LIGUE UM':'LIGUE HEBDO',units?grid.leagueHeader:leagueX-(!releve?5:0)]].forEach(([t,x])=>columnTitle(t,x));
+    [[releve?'RANG':'RANG FR',rankGrid?rankX+1:rankX],[units?'UNITÉ MILITAIRE':'NOM',units?grid.unitLeft+104:fighterGrid?(fighterGrid.unitLeft+31+nameEnd)/2:youth?155:185],[unitMillions?'DÉGÂTS (M)':'DÉGÂTS',unitMillions?(grid.membersX+grid.averageX)/2:damageX],['RANG MONDE',worldCenter],[units?'LIGUE UM':'LIGUE HEBDO',units?grid.leagueHeader:leagueX-(!releve&&!top20?5:0)]].forEach(([t,x])=>columnTitle(t,x));
     if(releve)columnTitle('NIVEAU',youth?278:280);
     if(!units)columnTitle('UM',umX);
     if(!units&&!releve){const monthName=expectedMonthDate.toLocaleDateString('fr-FR',{month:'long',timeZone:'UTC'}).toUpperCase();columnTitle('DÉG/'+(top20?monthName:monthName.slice(0,3)),650-monthShift);}
