@@ -85,6 +85,8 @@ with sync_playwright() as pw:
     page.route("**/*", lambda route: route.fulfill(content_type="text/html", body=html)
                if route.request.url == "https://localhost/" else route.abort())
     page.goto("https://localhost/", wait_until="domcontentloaded")
+    reminder = page.locator("#articleCopy + span #articleCopySyntax")
+    assert reminder.is_visible() and reminder.inner_text() == "![](URL)"
     check(page, "articleCopy", "articleStatus", WEEK)
     check(page, "monthlyCopy", "monthlyStatus", MONTH)
     browser.close()
