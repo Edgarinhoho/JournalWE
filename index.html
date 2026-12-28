@@ -865,7 +865,7 @@
     function text(t,x,y,size,color='#fff',bold=false,maxWidth=null){ctx.fillStyle=color;ctx.font=`${bold?'bold ':''}${size}px Arial, sans-serif`;ctx.textAlign='center';ctx.textBaseline='alphabetic';if(maxWidth===null)ctx.fillText(t,x,y);else ctx.fillText(t,x,y,maxWidth);}
     function delta(n,x,y,size,rank=false,millions=false,percent=null){
       const label=n==null?'—':n===0?'=':(n>0?'+':'−')+(millions?(Math.abs(n)/1e6).toLocaleString('fr-FR',{maximumFractionDigits:2})+' M':compact(n,1))+(rank?' places':'');
-      text(label+(percent===null?'':' ('+percent+')'),x,y,size,n==null||n===0?'#a2afc3':n>0?'#6cdb9b':'#ff8088',false,percent===null?null:164);
+      text(label+(percent===null?'':' '+percent),x,y,size,n==null||n===0?'#a2afc3':n>0?'#6cdb9b':'#ff8088',false,percent===null?null:164);
     }
     ctx.fillStyle='#061522';ctx.fillRect(330,99,340,20);
     const end=new Date(+date+6*86400000), thursday=new Date(+date+3*86400000);

@@ -37,15 +37,15 @@ with sync_playwright() as pw:
         return page.evaluate("window.nationalText.filter(t=>t.y===209)")
     result=deltas(stats(1250000000,120,6000000),stats(1000000000,100,8000000))
     assert [(r["t"],r["color"],r["width"]) for r in result] == [
-        ("+250 M (+25,0 %)", "#6cdb9b",164),
+        ("+250 M +25,0 %", "#6cdb9b",164),
         ("+20","#6cdb9b",None),
-        ("−2 M (−25,0 %)","#ff8088",164),
+        ("−2 M −25,0 %","#ff8088",164),
         ("=","#a2afc3",None)], result
     assert [r["x"] for r in result] == [215,416,616,810]
     if os.getenv("NATIONAL_PREVIEW"):
         page.locator("#nationalCanvas").screenshot(path=os.environ["NATIONAL_PREVIEW"])
     result=deltas(stats(100,100,100),stats(100,100,100))
-    assert result[0]["t"]=="= (0,0 %)" and result[2]["t"]=="= (0,0 %)"
+    assert result[0]["t"]=="= 0,0 %" and result[2]["t"]=="= 0,0 %"
     assert result[1]["t"]=="=" and result[3]["t"]=="="
     result=deltas(stats(100,100,100),stats(0,0,0))
     assert result[0]["t"]=="+100" and result[2]["t"]=="+0 M",result
