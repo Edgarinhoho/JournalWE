@@ -16,7 +16,7 @@ Plusieurs images sont concaténées dans l’ordre, sans séparateur, comme dans
 ![](https://i.ibb.co/C3frmdQv/journalwe-2026-12-21.png)![](https://i.ibb.co/0VBxpb0H/journalwe-2026-12-21.png)
 ```
 
-Les deux boutons partagent `copyArticle`. Le presse-papiers contient uniquement les balises en texte brut, via `navigator.clipboard.writeText`. Les aperçus HTML et liens de téléchargement sont indépendants et ne doivent pas être modifiés.
+Pour une seule rubrique, le bouton **Copier l’URL** conserve le lien brut. Le bouton adjacent **Copier la balise** copie exactement `![](URL)` pour cette seule image, dans l’hebdomadaire comme dans le mensuel. Les copies individuelles et complètes partagent `wareraImageTag` ; les deux boutons d’article partagent `copyArticle`. Le presse-papiers contient uniquement les balises en texte brut, via `navigator.clipboard.writeText`. Les aperçus HTML et liens de téléchargement sont indépendants et ne doivent pas être modifiés.
 
 **Hebdomadaire** — État-major → Population et situation territoriale → Unités militaires → La Relève → Top 20 des combattants. Le titre a son propre bouton. Vérifier les alertes d’archives si une rubrique manque.
 
@@ -27,8 +27,10 @@ Les deux boutons partagent `copyArticle`. Le presse-papiers contient uniquement 
 ```js
   // Format natif Tiptap (getMarkdown), validé dans WarEra sous Firefox le 28/12/2026.
   // Ne pas substituer du HTML, des URL seules ni des crochets contenant du texte.
+  function wareraImageTag(url){return '![]('+url+')';}
+
   async function copyArticle(preview,status){
-    const markdown=Array.from(preview.querySelectorAll('img'),img=>'![]('+img.src+')').join('');
+    const markdown=Array.from(preview.querySelectorAll('img'),img=>wareraImageTag(img.src)).join('');
     preview.querySelector('textarea[data-warera-copy]')?.remove();
     try{
       await navigator.clipboard.writeText(markdown);
