@@ -1766,21 +1766,26 @@
     return img;
   }
 
+  // Format natif Tiptap (getMarkdown), validé dans WarEra sous Firefox le 28/12/2026.
+  // Ne pas substituer du HTML, des URL seules ni des crochets contenant du texte.
   async function copyArticle(preview,status){
-    const urls=Array.from(preview.querySelectorAll('img'),img=>img.src).join('\n');
+    const markdown=Array.from(preview.querySelectorAll('img'),img=>'![]('+img.src+')').join('');
+    preview.querySelector('textarea[data-warera-copy]')?.remove();
     try{
-      await navigator.clipboard.write([new ClipboardItem({
-        'text/html':new Blob([preview.innerHTML],{type:'text/html'}),
-        'text/plain':new Blob([urls],{type:'text/plain'})
-      })]);
-      setStatus(status,'Images copiées. Colle-les directement dans l’éditeur WarEra (Ctrl+V ou ⌘V).');
+      await navigator.clipboard.writeText(markdown);
+      setStatus(status,'Images copiées au format WarEra. Colle-les directement dans l’éditeur (Ctrl+V ou ⌘V).');
     }catch{
-      const range=document.createRange();
-      range.selectNodeContents(preview);
-      const selection=window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      setStatus(status,'Images sélectionnées. Copie-les avec Ctrl+C ou ⌘C, puis colle-les dans WarEra.');
+      const field=document.createElement('textarea');
+      field.dataset.wareraCopy='';
+      field.readOnly=true;
+      field.rows=4;
+      field.style.width='100%';
+      field.setAttribute('aria-label','Balises Tiptap WarEra à copier');
+      field.value=markdown;
+      preview.prepend(field);
+      field.focus();
+      field.select();
+      setStatus(status,'Balises WarEra sélectionnées. Copie-les avec Ctrl+C ou ⌘C, puis colle-les dans WarEra.');
     }
   }
 
