@@ -1,51 +1,50 @@
 # Copier les articles de JournalWE dans WarEra
 
-Après génération, utiliser **Copier l’article complet** ou **Copier l’article mensuel**, puis coller normalement dans le corps du brouillon avec Ctrl+V ou ⌘V. Le collage sans mise en forme donne uniquement les liens. Si la copie est refusée, les images sont sélectionnées. Faire Ctrl+C ou ⌘C avant de coller.
+Après génération, utiliser **Copier l’article complet** ou **Copier l’article mensuel**, puis coller dans le corps du brouillon avec Ctrl+V ou ⌘V. Si la copie automatique est refusée, les balises sont affichées et sélectionnées : faire Ctrl+C ou ⌘C avant de coller.
 
-## Format validé le 27 décembre 2026
+## Format de référence — validé sous Firefox le 28 décembre 2026
 
-Le test en jeu portait sur les cinq images de la semaine 51. Les deux boutons utilisent depuis la même fonction de copie. Le navigateur transmet un seul `ClipboardItem` contenant simultanément les deux formats suivants.
+L’inspection F12 de [l’article S52](https://app.warera.io/article/6b30f0361150bafcc557769b) dans WarEra a donné deux représentations différentes :
+- DOM / HTML : `<img class="tiptap-image" src="URL">` (représentation de l’image déjà intégrée).
+- `editor.storage.markdown.getMarkdown()` : `![](URL)` (format textuel natif de Tiptap).
 
-- `text/html` contient les images de l’aperçu dans l’ordre, avec leur URL directe HTTPS, le libellé dans `alt`, la classe `tiptap-image` et une largeur maximale de 100 %.
-- `text/plain` contient uniquement les URL séparées par un saut de ligne.
+**La balise `![](https://i.ibb.co/C3frmdQv/journalwe-2026-12-21.png)` a été collée avec succès par l’utilisateur dans WarEra sous Firefox le 28 décembre.** Les crochets sont vides ; ne pas ajouter de description ou de titre. L’ancien mécanisme HTML + URL en texte brut a échoué et n’est plus la référence.
+
+Plusieurs images sont concaténées dans l’ordre, sans séparateur, comme dans la sortie du sérialiseur de l’article S52 :
+
+```text
+![](https://i.ibb.co/C3frmdQv/journalwe-2026-12-21.png)![](https://i.ibb.co/0VBxpb0H/journalwe-2026-12-21.png)
+```
+
+Les deux boutons partagent `copyArticle`. Le presse-papiers contient uniquement les balises en texte brut, via `navigator.clipboard.writeText`. Les aperçus HTML et liens de téléchargement sont indépendants et ne doivent pas être modifiés.
 
 **Hebdomadaire** — État-major → Population et situation territoriale → Unités militaires → La Relève → Top 20 des combattants. Le titre a son propre bouton. Vérifier les alertes d’archives si une rubrique manque.
 
 **Mensuel** — Une image « Les combattants du mois – Top 70 ».
 
-## Retrouver la version de référence
-
-- [4dc97e6](https://github.com/Edgarinhoho/JournalWE/commit/4dc97e6) — copie Tiptap originale du 21 décembre.
-- [b9eb58a](https://github.com/Edgarinhoho/JournalWE/commit/b9eb58a) — rétablissement hebdomadaire avec la Relève avant le Top 20.
-- [b9c45fb](https://github.com/Edgarinhoho/JournalWE/commit/b9c45fb) — les deux boutons réunis. Utiliser cette version pour comparer avec `git diff b9c45fb -- index.html` et restaurer uniquement les fonctions concernées.
-
-## Code exact des deux boutons dans index.html
+## Code de référence (index.html)
 
 ```js
-  function articleImage(url,label){
-    const img=document.createElement('img');
-    img.src=url;
-    img.alt=label;
-    img.className='tiptap-image';
-    img.style.maxWidth='100%';
-    return img;
-  }
-
+  // Format natif Tiptap (getMarkdown), validé dans WarEra sous Firefox le 28/12/2026.
+  // Ne pas substituer du HTML, des URL seules ni des crochets contenant du texte.
   async function copyArticle(preview,status){
-    const urls=Array.from(preview.querySelectorAll('img'),img=>img.src).join('\n');
+    const markdown=Array.from(preview.querySelectorAll('img'),img=>'![]('+img.src+')').join('');
+    preview.querySelector('textarea[data-warera-copy]')?.remove();
     try{
-      await navigator.clipboard.write([new ClipboardItem({
-        'text/html':new Blob([preview.innerHTML],{type:'text/html'}),
-        'text/plain':new Blob([urls],{type:'text/plain'})
-      })]);
-      setStatus(status,'Images copiées. Colle-les directement dans l’éditeur WarEra (Ctrl+V ou ⌘V).');
+      await navigator.clipboard.writeText(markdown);
+      setStatus(status,'Images copiées au format WarEra. Colle-les directement dans l’éditeur (Ctrl+V ou ⌘V).');
     }catch{
-      const range=document.createRange();
-      range.selectNodeContents(preview);
-      const selection=window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      setStatus(status,'Images sélectionnées. Copie-les avec Ctrl+C ou ⌘C, puis colle-les dans WarEra.');
+      const field=document.createElement('textarea');
+      field.dataset.wareraCopy='';
+      field.readOnly=true;
+      field.rows=4;
+      field.style.width='100%';
+      field.setAttribute('aria-label','Balises Tiptap WarEra à copier');
+      field.value=markdown;
+      preview.prepend(field);
+      field.focus();
+      field.select();
+      setStatus(status,'Balises WarEra sélectionnées. Copie-les avec Ctrl+C ou ⌘C, puis colle-les dans WarEra.');
     }
   }
 
@@ -55,7 +54,7 @@ Le test en jeu portait sur les cinq images de la semaine 51. Les deux boutons ut
 
 ## Vérification automatique
 
-[Le test](tests/warera.py) utilise Chromium avec des données fictives, sans accès à WarEra, ImgBB ou aux archives. Il vérifie les deux formats du presse-papiers, le collage dans un éditeur HTML, l’ordre des images et la sélection de secours. Il ne valide pas les futures évolutions de l’éditeur du jeu.
+[Le test](tests/warera.py) utilise Chromium avec des données fictives, sans accès à WarEra, ImgBB ou aux archives. Il vérifie l’aperçu intact, l’ordre des images, le texte exact du presse-papiers, l’absence de format HTML concurrent, le collage du texte et la sélection de secours. Il ne valide pas les futures évolutions de l’éditeur du jeu : la vérification en jeu reste indispensable.
 
 ```sh
 python -m pip install playwright==1.62.0

@@ -33,38 +33,50 @@ html = SOURCE.replace("  function articleImage(", fixtures + "  function article
 def check(page, button, status, labels):
     urls = [f"https://images.invalid/{button}-{i}.png" for i in range(len(labels))]
     page.evaluate("args => window.prepareTest(...args)", [labels == MONTH, urls])
-    page.evaluate("id => document.getElementById(id).click()", button)
+    field = "monthlyArticleText" if labels == MONTH else "articleText"
+    images = page.locator("#" + field + " img")
+    actual = images.evaluate_all(
+        "imgs => imgs.map(i => [i.src, i.alt, i.className, i.style.maxWidth])")
+    assert actual == [[u, label, 'tiptap-image', '100%'] for u, label in zip(urls, labels)], actual
+    # Syntaxe native extraite de WarEra et validée sous Firefox le 28/12/2026.
+    expected = "".join(f"![]({url})" for url in urls)
+    page.locator("#" + button).click()
     page.wait_for_function("id => document.getElementById(id).textContent.includes('Images copiées')",
                            arg=status, timeout=5000)
-    assert page.evaluate("navigator.clipboard.readText()") == "\n".join(urls), button
+    assert page.evaluate("navigator.clipboard.readText()") == expected, button
     types = page.evaluate("async () => (await navigator.clipboard.read()).map(i => i.types)")
-    assert len(types) == 1 and {'text/html', 'text/plain'} <= set(types[0]), types
+    assert len(types) == 1 and set(types[0]) == {'text/plain'}, types
     page.evaluate("""() => {
-      const area = document.createElement('div');
-      area.contentEditable = 'true';
+      const area = document.createElement('textarea');
       area.id = 'paste';
       document.body.prepend(area);
       area.focus();
     }""")
     page.keyboard.press("Control+v")
     pasted = page.locator("#paste")
-    assert pasted.text_content().strip() == "", "Texte parasite ou Markdown"
-    actual = pasted.locator("img").evaluate_all(
-        "imgs => imgs.map(i => [i.src, i.alt, i.className, i.style.maxWidth])")
-    assert actual == [[u, label, 'tiptap-image', '100%'] for u, label in zip(urls, labels)], actual
+    assert pasted.input_value() == expected, "Balises manquantes, incorrectes ou désordonnées"
     pasted.evaluate("el => el.remove()")
-    fallback = page.evaluate("""async id => {
-      const clipboard = navigator.clipboard;
-      Object.defineProperty(clipboard, 'write', {configurable:true, value:async()=>{throw Error()}});
-      try {
-        document.getElementById(id).click();
-        await new Promise(resolve => setTimeout(resolve, 0));
-        const range = getSelection().getRangeAt(0);
-        return Array.from(range.cloneContents().querySelectorAll('img'), img => img.src);
-      } finally { delete clipboard.write; }
-    }""", button)
-    assert fallback == urls, fallback
-    print(button, "OK", len(labels), "image(s)")
+    page.evaluate("""() => Object.defineProperty(navigator.clipboard, 'writeText',
+        {configurable:true, value:async()=>{throw Error('Copie refusée')}})""")
+    try:
+        page.locator("#" + button).click()
+        fallback = page.locator("#" + field + " textarea[data-warera-copy]")
+        fallback.wait_for(state="visible")
+        assert fallback.input_value() == expected
+        assert fallback.evaluate("""el => el.readOnly && document.activeElement === el
+            && el.selectionStart === 0 && el.selectionEnd === el.value.length""")
+        assert "Balises WarEra sélectionnées" in page.locator("#" + status).inner_text()
+        # Vérifier que la copie manuelle de secours transporte les mêmes balises.
+        page.keyboard.press("Control+c")
+        assert page.evaluate("navigator.clipboard.readText()") == expected
+    finally:
+        page.evaluate("delete navigator.clipboard.writeText")
+    page.locator("#" + button).click()
+    page.wait_for_function("id => document.getElementById(id).textContent.includes('Images copiées')",
+                           arg=status, timeout=5000)
+    assert page.locator("#" + field + " textarea[data-warera-copy]").count() == 0
+    assert page.evaluate("navigator.clipboard.readText()") == expected
+    print(button, "OK", len(labels), "image(s), Markdown exact et secours")
 
 
 with sync_playwright() as pw:
