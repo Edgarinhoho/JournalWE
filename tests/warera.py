@@ -44,6 +44,7 @@ def check(page, button, status, labels):
     page.wait_for_function("id => document.getElementById(id).textContent.includes('Images copiées')",
                            arg=status, timeout=5000)
     assert page.evaluate("navigator.clipboard.readText()") == expected, button
+    assert page.locator("#" + button).inner_text() == ("Article Copié" if button == "articleCopy" else "Copier l’article mensuel")
     types = page.evaluate("async () => (await navigator.clipboard.read()).map(i => i.types)")
     assert len(types) == 1 and set(types[0]) == {'text/plain'}, types
     page.evaluate("""() => {
@@ -66,6 +67,8 @@ def check(page, button, status, labels):
         assert fallback.evaluate("""el => el.readOnly && document.activeElement === el
             && el.selectionStart === 0 && el.selectionEnd === el.value.length""")
         assert "Balises WarEra sélectionnées" in page.locator("#" + status).inner_text()
+        if button == "articleCopy":
+            assert page.locator("#" + button).inner_text() == "Copier l’article complet"
         # Vérifier que la copie manuelle de secours transporte les mêmes balises.
         page.keyboard.press("Control+c")
         assert page.evaluate("navigator.clipboard.readText()") == expected
@@ -76,6 +79,11 @@ def check(page, button, status, labels):
                            arg=status, timeout=5000)
     assert page.locator("#" + field + " textarea[data-warera-copy]").count() == 0
     assert page.evaluate("navigator.clipboard.readText()") == expected
+    if button == "articleCopy":
+        assert page.locator("#" + button).inner_text() == "Article Copié"
+        page.locator("#weekCurrent").click()
+        assert page.locator("#" + button).is_disabled()
+        assert page.locator("#" + button).inner_text() == "Copier l’article complet"
     print(button, "OK", len(labels), "image(s), Markdown exact et secours")
 
 

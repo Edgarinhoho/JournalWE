@@ -1,6 +1,6 @@
 # Copier les articles de JournalWE dans WarEra
 
-Après génération, utiliser **Copier l’article complet** ou **Copier l’article mensuel**, puis coller dans le corps du brouillon avec Ctrl+V ou ⌘V. Si la copie automatique est refusée, les balises sont affichées et sélectionnées : faire Ctrl+C ou ⌘C avant de coller.
+Après génération, utiliser **Copier l’article complet** ou **Copier l’article mensuel**, puis coller dans le corps du brouillon avec Ctrl+V ou ⌘V. Le bouton hebdomadaire indique **Article Copié** après une copie réussie et retrouve son libellé initial au changement de semaine ou lors d’une nouvelle génération. Si la copie automatique est refusée, les balises sont affichées et sélectionnées : faire Ctrl+C ou ⌘C avant de coller.
 
 ## Format de référence — validé sous Firefox le 28 décembre 2026
 
@@ -33,6 +33,7 @@ Les deux boutons partagent `copyArticle`. Le presse-papiers contient uniquement 
     try{
       await navigator.clipboard.writeText(markdown);
       setStatus(status,'Images copiées au format WarEra. Colle-les directement dans l’éditeur (Ctrl+V ou ⌘V).');
+      return true;
     }catch{
       const field=document.createElement('textarea');
       field.dataset.wareraCopy='';
@@ -45,11 +46,18 @@ Les deux boutons partagent `copyArticle`. Le presse-papiers contient uniquement 
       field.focus();
       field.select();
       setStatus(status,'Balises WarEra sélectionnées. Copie-les avec Ctrl+C ou ⌘C, puis colle-les dans WarEra.');
+      return false;
     }
   }
 
   $('monthlyCopy').addEventListener('click',()=>copyArticle($('monthlyArticleText'),'monthlyStatus'));
-  $('articleCopy').addEventListener('click',()=>copyArticle($('articleText'),'articleStatus'));
+  $('articleCopy').addEventListener('click',async()=>{
+    const button=$('articleCopy'),preview=$('articleText'),firstImage=preview.querySelector('img');
+    button.textContent='Copier l’article complet';
+    if(await copyArticle(preview,'articleStatus')&&!button.disabled&&preview.querySelector('img')===firstImage){
+      button.textContent='Article Copié';
+    }
+  });
 ```
 
 ## Vérification automatique

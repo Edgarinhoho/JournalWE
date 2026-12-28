@@ -571,7 +571,7 @@
     checkArchives();
     if(clear){
       for(const id of ['nationalCanvas','territoryCanvas','pyramidCanvas','unitsCanvas','playersCanvas','releveCanvas','correctedUnits','correctedPlayers','articleText'])$(id).hidden=true;
-      $('nationalDownload').disabled=true;$('articleCopy').disabled=true;$('articleTextLinks').hidden=true;
+      $('nationalDownload').disabled=true;$('articleCopy').disabled=true;$('articleCopy').textContent='Copier l’article complet';$('articleTextLinks').hidden=true;
       $('articleStatus').textContent='';$('nationalStatus').textContent='En attente.';$('pyramidStatus').textContent='';
     }
   }
@@ -1774,6 +1774,7 @@
     try{
       await navigator.clipboard.writeText(markdown);
       setStatus(status,'Images copiées au format WarEra. Colle-les directement dans l’éditeur (Ctrl+V ou ⌘V).');
+      return true;
     }catch{
       const field=document.createElement('textarea');
       field.dataset.wareraCopy='';
@@ -1786,6 +1787,7 @@
       field.focus();
       field.select();
       setStatus(status,'Balises WarEra sélectionnées. Copie-les avec Ctrl+C ou ⌘C, puis colle-les dans WarEra.');
+      return false;
     }
   }
 
@@ -1848,7 +1850,7 @@
   $('monthlyDownload').addEventListener('click',()=>{$('monthlyCanvas').toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='JournalWE-Top70-'+$('monthlyDownload').dataset.month+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');});
   $('articleRun').addEventListener('click',async()=>{
     const button=$('articleRun'),week=weekInput.value,token=$('publishToken').value;
-    lockEdition('articleRun',true);button.disabled=true;$('unitsCanvas').hidden=true;$('playersCanvas').hidden=true;$('releveCanvas').hidden=true;$('nationalRun').disabled=true;$('nationalDownload').disabled=true;$('articleCopy').disabled=true;$('articleTextLinks').hidden=true;$('articleText').hidden=true;
+    lockEdition('articleRun',true);button.disabled=true;$('unitsCanvas').hidden=true;$('playersCanvas').hidden=true;$('releveCanvas').hidden=true;$('nationalRun').disabled=true;$('nationalDownload').disabled=true;$('articleCopy').disabled=true;$('articleCopy').textContent='Copier l’article complet';$('articleTextLinks').hidden=true;$('articleText').hidden=true;
     try{
       if(!token)throw Error('Saisis le mot de passe de publication.');
       setStatus('articleStatus','Lecture des archives finales…');
@@ -1909,7 +1911,13 @@
       $('articleTitleStatus').textContent='Titre prêt à copier.';
     }
   });
-  $('articleCopy').addEventListener('click',()=>copyArticle($('articleText'),'articleStatus'));
+  $('articleCopy').addEventListener('click',async()=>{
+    const button=$('articleCopy'),preview=$('articleText'),firstImage=preview.querySelector('img');
+    button.textContent='Copier l’article complet';
+    if(await copyArticle(preview,'articleStatus')&&!button.disabled&&preview.querySelector('img')===firstImage){
+      button.textContent='Article Copié';
+    }
+  });
 
 
   const donationWeek = getCurrentWeekRange();
