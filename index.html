@@ -1768,8 +1768,10 @@
 
   // Format natif Tiptap (getMarkdown), validé dans WarEra sous Firefox le 28/12/2026.
   // Ne pas substituer du HTML, des URL seules ni des crochets contenant du texte.
+  function wareraImageTag(url){return '![]('+url+')';}
+
   async function copyArticle(preview,status){
-    const markdown=Array.from(preview.querySelectorAll('img'),img=>'![]('+img.src+')').join('');
+    const markdown=Array.from(preview.querySelectorAll('img'),img=>wareraImageTag(img.src)).join('');
     preview.querySelector('textarea[data-warera-copy]')?.remove();
     try{
       await navigator.clipboard.writeText(markdown);
@@ -1802,7 +1804,7 @@
   function imageLinks(field,banners,filename){
     const box=$(field+'Links');
     const note=document.createElement('p');
-    note.textContent='Dans WarEra, colle une URL à la fois dans « Image URL », puis appuie sur « Add Image ». Si i.ibb.co est refusé, télécharge le PNG et utilise le lien direct fourni par Postimages.';
+    note.textContent='« Copier la balise » permet de coller directement une image dans le brouillon WarEra. Pour l’ajout manuel, colle une URL à la fois dans « Image URL », puis appuie sur « Add Image ». Si i.ibb.co est refusé, télécharge le PNG et utilise le lien direct fourni par Postimages.';
     box.replaceChildren(note);
     box.hidden=false;
     const urls=Array.from($(field).querySelectorAll('img'),img=>img.src);
@@ -1819,7 +1821,31 @@
         try{await navigator.clipboard.writeText(input.value);copy.textContent='URL copiée';}
         catch{input.focus();input.select();copy.textContent='Copie le lien sélectionné';}
       };
-      row.append((i+1)+'. '+label+' ',copy,input);
+      const tagCopy=document.createElement('button'), tagInput=document.createElement('input');
+      tagCopy.type='button';
+      tagCopy.dataset.wareraTagCopy='';
+      tagCopy.textContent='Copier la balise';
+      tagInput.type='text';
+      tagInput.readOnly=true;
+      tagInput.hidden=true;
+      tagInput.dataset.wareraTagFallback='';
+      tagInput.style.width='100%';
+      tagInput.value=wareraImageTag(input.value);
+      tagInput.setAttribute('aria-label','Balise Tiptap — '+label);
+      tagInput.onclick=()=>tagInput.select();
+      tagCopy.onclick=async()=>{
+        try{
+          await navigator.clipboard.writeText(tagInput.value);
+          tagInput.hidden=true;
+          tagCopy.textContent='Balise copiée';
+        }catch{
+          tagInput.hidden=false;
+          tagInput.focus();
+          tagInput.select();
+          tagCopy.textContent='Copie la balise sélectionnée';
+        }
+      };
+      row.append((i+1)+'. '+label+' ',copy,' ',tagCopy,input,tagInput);
       box.append(row);
     });
     if(!filename)return;
