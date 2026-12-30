@@ -12,9 +12,22 @@ function monday(r){
  return t-((new Date(t).getUTCDay()+6)%7)*day;
 }
 const date=t=>new Date(t).toISOString().slice(5,10).split('-').reverse().join('/');
+function weekNumber(t){
+ const y=new Date(t+3*day).getUTCFullYear();
+ return 1+Math.floor((t+3*day-Date.UTC(y,0,1))/(7*day));
+}
 function week(t){
  const y=new Date(t+3*day).getUTCFullYear();
- return 'S'+(1+Math.floor((t+3*day-Date.UTC(y,0,1))/(7*day)))+' · '+date(t)+' – '+date(t+6*day)+' '+y;
+ return 'S'+weekNumber(t)+' · '+date(t)+' – '+date(t+6*day)+' '+y;
+}
+function weekButton(t){
+ const end=t+6*day, a=new Date(t), b=new Date(end);
+ const startYear=a.getUTCFullYear(), endYear=b.getUTCFullYear();
+ const yy=y=>String(y).slice(-2).padStart(2,'0');
+ const first=date(t), last=date(end);
+ const range=startYear!==endYear?first+' '+yy(startYear)+'-'+last+' '+yy(endYear):
+  (a.getUTCMonth()===b.getUTCMonth()?first.slice(0,2):first)+'-'+last+' '+yy(endYear);
+ return 'S'+weekNumber(t)+' - '+range;
 }
 const names={pants:'Pantalon',chest:'Gilet',gloves:'Gants',boots:'Bottes',helmet:'Casque',jet:'Jet',tank:'Tank',gun:'Pistolet',sniper:'Sniper',rifle:'Fusil',knife:'Couteau'};
 function obj(r){return r.itemCode.replace(/^[a-z]+/,s=>names[s]||s).replace(/(\d)$/,' T$1')}
@@ -126,7 +139,7 @@ function render(data){
  $('records').innerHTML=n?'<p>Meilleure semaine · '+week(best(active,w=>w.g).t)+' · '+gain(best(active,w=>w.g).g)+' · '+money(best(active,w=>w.g).g/7)+' par jour</p><p>Moins bonne semaine active · '+week(best(active,w=>-w.g).t)+' · '+gain(best(active,w=>-w.g).g)+'</p><p>Plus de reventes · '+week(best(active,w=>w.list.length).t)+' · '+best(active,w=>w.list.length).list.length+'</p><p>Meilleure et pire opérations · '+record(best(pairs,p=>p.g))+' / '+record(best(pairs,p=>-p.g))+'</p><p>Deux dernières semaines du bilan · '+money(sum(last,'g'))+' 🪙 · '+last.flatMap(w=>w.list).length+' reventes · '+money(sum(last,'g')/14)+' par jour · '+pct(sum(last,'g'),total)+' du résultat</p><p>Moyenne par revente · '+money(total/n)+' 🪙 · '+wins.length+' gains, '+loss.length+' pertes, '+(n-wins.length-loss.length)+' à l’équilibre</p>':'Aucune correspondance.';
  $('records').innerHTML+='<p>Hors calcul · '+num(buys-n)+' achats et '+num(sales-n)+' ventes sans rapprochement fiable.</p>';
  const label=w=>week(w.t)+' · '+money(w.g)+' 🪙';
- const btn=w=>'<button data-t="'+w.t+'">'+week(w.t)+'</button>';
+ const btn=w=>'<button data-t="'+w.t+'" title="'+week(w.t)+'">'+weekButton(w.t)+'</button>';
  $('weeks').innerHTML=weeks.map(w=>row([btn(w),w.sales,w.list.length,money(w.cost),money(w.cost+w.g),gain(w.g),pct(w.g,w.cost)])).join('');
  $('filter').innerHTML='<option value="">Toutes les semaines</option>'+weeks.map(w=>'<option value="'+w.t+'">'+week(w.t)+'</option>').join('');
  const scale=Math.max(1,...weeks.map(w=>w.g<0?-3*w.g:w.g));
