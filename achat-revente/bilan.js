@@ -6,11 +6,29 @@ const pct=(a,b)=>b?(100*a/b).toFixed(2).replace('.',',')+' %':'—';
 const dateFmt=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',dateStyle:'short',timeStyle:'medium'});
 const stamp=r=>dateFmt.format(new Date(r.createdAt));
 const day=86400000;
-function monday(r){
- const [d,m,y]=stamp(r).slice(0,10).split('/');
- const t=Date.UTC(+y,m-1,+d);
- return t-((new Date(t).getUTCDay()+6)%7)*day;
+const parisCalendar=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',day:'2-digit',month:'2-digit',year:'numeric'});
+function parisDay(value){
+ const parts=Object.fromEntries(parisCalendar.formatToParts(new Date(value)).map(p=>[p.type,p.value]));
+ return Date.UTC(+parts.year,+parts.month-1,+parts.day);
 }
+function weekStart(t){return t-((new Date(t).getUTCDay()+6)%7)*day}
+function monday(r){return weekStart(parisDay(r.createdAt))}
+const dayNames=['Lun.','Mar.','Mer.','Jeu.','Ven.','Sam.','Dim.'];
+function dailyTotals(t,pairs,first,last){
+ const days=Array.from({length:7},(_,i)=>({t:t+i*day,g:0,count:0,available:t+i*day>=first&&t+i*day<=last}));
+ for(const p of pairs){
+  const i=(p.d-t)/day;
+  if(Number.isInteger(i)&&i>=0&&i<7){days[i].g+=p.g;days[i].count++;}
+ }
+ return days;
+}
+function chartDomain(days){
+ const maxGain=Math.max(0,...days.map(d=>d.g)),maxLoss=Math.max(0,...days.map(d=>-d.g));
+ const padding=Math.max(maxGain,maxLoss)*0.03;
+ const positive=maxGain+padding,negative=maxLoss+padding,span=positive+negative;
+ return {zero:span?100*positive/span:50,span:span||1};
+}
+const beneficiaryRate=list=>pct(list.filter(p=>p.g>0).length,list.length);
 const date=t=>new Date(t).toISOString().slice(5,10).split('-').reverse().join('/');
 function weekNumber(t){
  const y=new Date(t+3*day).getUTCFullYear();
@@ -103,7 +121,8 @@ document.addEventListener('visibilitychange',refresh);
 function render(data){
  const groups=new Map(),weekly=new Map(),pairs=[];
  data.sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
- const start=monday(data[0]),end=monday(data.at(-1));
+ const firstDay=parisDay(data[0].createdAt),lastDay=parisDay(data.at(-1).createdAt);
+ const start=weekStart(firstDay),end=weekStart(lastDay);
  if(end-start>day*36525)throw Error();
  for(let t=start;t<=end;t+=day*7)weekly.set(t,{t,sales:0,list:[]});
  for(const r of data){
@@ -122,7 +141,8 @@ function render(data){
    const a=list[j-1],s=list[j];
    if(s.buy||!(a.createdAt<=s.offerCreatedAt&&s.offerCreatedAt<=s.createdAt)||a.item.state!==s.item.state)continue;
    const cost=Math.round(a.money*1000),sale=Math.round(s.money*1000);
-   const p={a,s,cost,sale,g:sale-cost,t:monday(s)};
+   const d=parisDay(s.createdAt);
+   const p={a,s,cost,sale,g:sale-cost,t:weekStart(d),d};
    pairs.push(p);weekly.get(p.t).list.push(p);
   }
  }
@@ -140,16 +160,60 @@ function render(data){
  $('records').innerHTML+='<p>Hors calcul · '+num(buys-n)+' achats et '+num(sales-n)+' ventes sans rapprochement fiable.</p>';
  const label=w=>week(w.t)+' · '+money(w.g)+' 🪙';
  const btn=w=>'<button data-t="'+w.t+'" title="'+week(w.t)+'">'+weekButton(w.t)+'</button>';
- $('weeks').innerHTML=weeks.map(w=>row([btn(w),w.sales,w.list.length,money(w.cost),money(w.cost+w.g),gain(w.g),pct(w.g,w.cost)])).join('');
+ $('weeks').innerHTML=weeks.map(w=>row([btn(w),w.sales,w.list.length,money(w.cost),money(w.cost+w.g),gain(w.g),pct(w.g,w.cost),beneficiaryRate(w.list)])).join('');
  $('filter').innerHTML='<option value="">Toutes les semaines</option>'+weeks.map(w=>'<option value="'+w.t+'">'+week(w.t)+'</option>').join('');
  const scale=Math.max(1,...weeks.map(w=>w.g<0?-3*w.g:w.g));
  $('chart').innerHTML=weeks.slice().reverse().map(w=>'<button data-t="'+w.t+'" aria-label="'+label(w)+'" title="'+label(w)+'"><i style="background:'+(w.g<0?'#ff9292':w.g?'#71e4b3':'#526377')+';height:'+Math.max(1,Math.abs(w.g)*73/scale)+'%;'+(w.g<0?'top:75%':'bottom:25%')+'"></i></button>').join('');
- $('weeksCsv').onclick=()=>csv('Semaines',[['Semaine','Ventes','Retenues','Coût','Recettes','Bénéfice','Rendement'],...weeks.map(w=>[week(w.t),w.sales,w.list.length,money(w.cost),money(w.cost+w.g),money(w.g),pct(w.g,w.cost)])]);
+ $('weeksCsv').onclick=()=>csv('Semaines',[['Semaine','Ventes','Retenues','Coût','Recettes','Bénéfice','Rendement','Opérations bénéficiaires'],...weeks.map(w=>[week(w.t),w.sales,w.list.length,money(w.cost),money(w.cost+w.g),money(w.g),pct(w.g,w.cost),beneficiaryRate(w.list)])]);
  let page=0;
+ let dailyWeek=weekly.has(weekStart(parisDay(Date.now())))?weekStart(parisDay(Date.now())):weeks[0].t;
+ let dailyDays=[];
+ const compactMoney=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0});
+ const dayTitle=(d,i)=>dayNames[i]+' '+date(d.t);
+ const dayInfo=(d,i)=>dayTitle(d,i)+' · '+(d.available?money(d.g)+' 🪙 · '+d.count+' revente'+(d.count===1?'':'s'):'Hors période des transactions');
+ function configureDayFilter(t){
+  const select=$('dayFilter');
+  select.hidden=t===null;
+  select.innerHTML='<option value="">Tous les jours</option>'+(t===null?'':dailyTotals(t,weekly.get(t).list,firstDay,lastDay).map((d,i)=>'<option value="'+d.t+'"'+(d.available?'':' disabled')+'>'+dayTitle(d,i)+'</option>').join(''));
+  select.value='';
+ }
+ function updateDailySelection(){
+  const selected=$('filter').value===String(dailyWeek)?$('dayFilter').value:'';
+  const d=dailyDays.find(x=>String(x.t)===selected);
+  $('dailyInfo').textContent=d?dayInfo(d,dailyDays.indexOf(d)):weekButton(dailyWeek)+' · '+money(weekly.get(dailyWeek).g)+' 🪙 · '+weekly.get(dailyWeek).list.length+' reventes';
+  $('dailyChart').querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.day===selected)));
+  document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.t===dailyWeek)));
+ }
+ function drawDaily(t){
+  dailyWeek=t;
+  dailyDays=dailyTotals(t,weekly.get(t).list,firstDay,lastDay);
+  const {zero,span}=chartDomain(dailyDays);
+  $('dailyWeekLabel').textContent=weekButton(t);
+  $('dailyChart').innerHTML=dailyDays.map((d,i)=>{
+   const height=100*Math.abs(d.g)/span,top=d.g>0?zero-height:zero;
+   const color=d.g>0?'#71e4b3':d.g<0?'#ff9292':'#526377';
+   const amount=d.available?(d.g>0?'+':'')+compactMoney.format(d.g/1000):'—';
+   const exact=dayInfo(d,i);
+   return '<button type="button" class="daily-column" data-day="'+d.t+'" aria-label="'+exact+'" title="'+exact+'" aria-pressed="false"'+(d.available?'':' disabled')+'><span class="daily-value '+(d.g>0?'pos':d.g<0?'neg':'')+'">'+amount+'</span><span class="daily-plot" style="--zero:'+zero+'%"><i style="background:'+color+';top:'+top+'%;height:'+height+'%"></i></span><span class="daily-name">'+dayNames[i]+'</span><small>'+date(d.t)+'</small></button>';
+  }).join('');
+  $('dailyChart').querySelectorAll('[data-day]').forEach((b,i)=>{
+   b.onmouseenter=b.onfocus=()=>$('dailyInfo').textContent=dayInfo(dailyDays[i],i);
+   b.onmouseleave=b.onblur=updateDailySelection;
+   b.onclick=()=>{
+    if($('filter').value!==String(dailyWeek)){
+     $('filter').value=String(dailyWeek);
+     configureDayFilter(dailyWeek);
+    }
+    $('dayFilter').value=b.dataset.day;
+    $('query').value='';page=0;show();updateDailySelection();$('operations').scrollIntoView();
+   };
+  });
+  updateDailySelection();
+ }
  $('query').value='';
  function show(){
   const q=$('query').value.toLowerCase().trim();
-  const subset=pairs.filter(p=>(!$('filter').value||p.t===+$('filter').value)&&(obj(p.s)+' '+stats(p.s)).toLowerCase().includes(q));
+  const subset=pairs.filter(p=>(!$('filter').value||p.t===+$('filter').value)&&(!$('dayFilter').value||p.d===+$('dayFilter').value)&&(obj(p.s)+' '+stats(p.s)).toLowerCase().includes(q));
   const fields=p=>[obj(p.s),stats(p.s),stamp(p.a),stamp(p.s),money(p.cost),money(p.sale)];
   $('ops').innerHTML=subset.slice(page*40,page*40+40).map(p=>row([...fields(p),gain(p.g)])).join('');
   $('ops').parentElement.parentElement.scrollTop=0;
@@ -158,12 +222,18 @@ function render(data){
   $('opsCsv').onclick=()=>csv('Reventes',[['Semaine','Objet','Stats','Achat Paris','Vente Paris','Coût','Recettes','Bénéfice'],...subset.map(p=>[week(p.t),...fields(p),money(p.g)])]);
  }
  $('prev').onclick=()=>{page--;show()};$('next').onclick=()=>{page++;show()};
- $('filter').onchange=$('query').oninput=()=>{page=0;show()};
+ $('query').oninput=()=>{page=0;show()};
+ $('filter').onchange=()=>{
+  const t=$('filter').value===''?null:+$('filter').value;
+  configureDayFilter(t);if(t!==null)drawDaily(t);else updateDailySelection();
+  page=0;show();
+ };
+ $('dayFilter').onchange=()=>{page=0;show();updateDailySelection()};
  document.querySelectorAll('[data-t]').forEach(b=>{
   b.onmouseenter=b.onfocus=()=>$('hover').textContent=label(weekly.get(+b.dataset.t));
-  b.onclick=()=>{$('filter').value=b.dataset.t;$('query').value='';page=0;show();$('operations').scrollIntoView()};
+  b.onclick=()=>{$('filter').value=b.dataset.t;$('query').value='';page=0;configureDayFilter(+b.dataset.t);drawDaily(+b.dataset.t);show();$('daily').scrollIntoView()};
  });
- show();
+ configureDayFilter(null);drawDaily(dailyWeek);show();
 }
 $('lock').onclick=()=>location.reload();
 $('file').onchange=async e=>{
@@ -174,3 +244,4 @@ $('file').onchange=async e=>{
  }catch{$('error').textContent='Ouverture impossible. Vérifie ton fichier d’accès ou ton export transactions.jsonl.'}
  finally{busy=false;e.target.disabled=false}
 };
+
