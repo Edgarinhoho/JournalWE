@@ -30,7 +30,7 @@ window.prepareTest = (monthly, images) => {
 fixtures += """
 window.checkMonthlyEvolution = () => {
   const id = n => String(n).padStart(24,'0');
-  const previous = Array.from({length:80},(_,i)=>({user:id(i+1),rank:i+1}));
+  const previous = Array.from({length:80},(_,i)=>({user:id(i+1),rank:i+1,playerLevel:i===3?47:i===0?50:i===2?52:i===79?45:49}));
   const archive = {month:'2026-12',day:'2026-12-31',complete:true,final:true,rows:previous};
   const valid = monthlyPreviousRows(archive,'2027-01');
   if(valid.length!==80 || monthlyPreviousRows({...archive,complete:false},'2027-01').length ||
@@ -58,6 +58,12 @@ window.checkMonthlyEvolution = () => {
   for(const [rank,delta,y,anchor,limit] of [['1','+3',103,45,85],['2','-1',135,45,85],['3','=',167,45,85],['4','N',209,30,58.5],['5','+75',241,30,58.5]]){
     const r=jan.find(c=>c.text===rank&&c.y===y&&c.x===anchor), d=jan.find(c=>c.text===delta&&c.y===y&&c.x>anchor);
     if(!r||!d||r.align!=='right'||d.align!=='left'||d.x+d.width>limit)throw Error('Évolution non alignée ou chevauchement');
+  }
+  for(const [delta,color,x,y] of [['+3','#70dc9c',312,103],['=','#aab7c7',312,135],['-2','#ff858d',312,167],['—','#aab7c7',207,209],['+5','#70dc9c',207,241]]){
+    const d=jan.find(c=>c.text===delta&&c.color===color&&c.x===x&&c.y===y);
+    const top=x===312, r=jan.find(c=>c.text==='50'&&c.x===(top?307:204)&&c.y===y);
+    if(!d||!r||d.align!=='left'||r.align!=='right'||d.x+d.width>(top?338:225))throw Error('Évolutions de niveau incorrectes ou chevauchées');
+    if(dec.some(c=>c.x===x&&c.y===y&&c.text===delta)||missing.some(c=>c.x===x&&c.y===y&&c.text===delta))throw Error('Évolution de niveau sans archive');
   }
   if(dec.some(c=>['+3','-1','+75','N'].includes(c.text)) ||
      missing.some(c=>['+3','-1','+75','N'].includes(c.text)) ||
