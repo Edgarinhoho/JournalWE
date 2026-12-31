@@ -1380,16 +1380,9 @@
             const im=p.bitmap,side=Math.min(im.width,im.height),d=23,ax=x+44+identityShift;
             c.save();c.beginPath();c.arc(ax,mid,d/2,0,Math.PI*2);c.clip();c.drawImage(im,(im.width-side)/2,(im.height-side)/2,side,side,ax-d/2,mid-d/2,d,d);c.restore();
           }
-          const identityLeft=x+59+identityShift,identityRight=x+(monthlyChanges?169:179);
-          paintName(p,identityLeft,mid-6,identityRight);
-          const muName=p.muName||(!p.muBitmap?'—':'');
-          const muMax=identityRight-identityLeft-(p.muBitmap?15:0);
-          txt(muName,identityLeft,mid+7,9,'#aab7c7','left',false,muMax);
-          const muWidth=Math.min(c.measureText(muName).width,muMax);
-          if(p.muBitmap){
-            const im=p.muBitmap,scale=11/Math.max(im.width,im.height);
-            c.drawImage(im,identityLeft+muWidth+(muName?4:0),mid+7-im.height*scale/2,im.width*scale,im.height*scale);
-          }
+          paintName(p,x+59+identityShift,mid-6,x+(monthlyChanges?169:179));
+          if(p.muBitmap){const im=p.muBitmap,scale=11/Math.max(im.width,im.height);c.drawImage(im,x+65+identityShift-im.width*scale/2,mid+7-im.height*scale/2,im.width*scale,im.height*scale);}
+          txt(p.muName||(!p.muBitmap?'—':''),x+(p.muBitmap?74:59)+identityShift,mid+7,9,'#aab7c7','left',false,(p.muBitmap?105:120)-identityShift-(monthlyChanges?10:0));
           txt(Number.isInteger(p.playerLevel)?p.playerLevel:'—',x+(monthlyChanges?194:192),mid,12,'#fff',monthlyChanges?'right':'center',true,monthlyChanges?22:Infinity);
           if(monthlyChanges)monthlyLevelChange(p,x+197,mid,17);
           txt(millions(p.value)+(p.approximate?'*':''),x+(monthlyChanges?245:240),mid-(monthlyChanges?6:0),13,'#fff','center',true,monthlyChanges?60:68);
