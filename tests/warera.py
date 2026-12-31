@@ -27,6 +27,43 @@ window.prepareTest = (monthly, images) => {
   }
 };
 """
+fixtures += """
+window.checkMonthlyEvolution = () => {
+  const id = n => String(n).padStart(24,'0');
+  const previous = Array.from({length:80},(_,i)=>({user:id(i+1),rank:i+1}));
+  const archive = {month:'2026-12',day:'2026-12-31',complete:true,final:true,rows:previous};
+  const valid = monthlyPreviousRows(archive,'2027-01');
+  if(valid.length!==80 || monthlyPreviousRows({...archive,complete:false},'2027-01').length ||
+     monthlyPreviousRows({...archive,day:'2026-12-30'},'2027-01').length ||
+     monthlyPreviousRows({...archive,rows:[...previous,previous[0]]},'2027-01').length ||
+     monthlyPreviousRows(archive,'2026-12').length)throw Error('Archive mensuelle incorrectement validée');
+  const ids = [4,1,3,81,80,...Array.from({length:65},(_,i)=>i+100)];
+  const rows = ids.map((n,i)=>({user:id(n),rank:i+1,rankFR:i+1,name:'Joueur '+n,value:1000000,playerLevel:50,approximate:i===4,trophies:[0,0,0]}));
+  const canvas = $('monthlyCanvas'), context=canvas.getContext('2d'), original=context.fillText;
+  const draw = (month,prior) => {
+    const calls=[];
+    context.fillText=function(t,x,y,...rest){
+      calls.push({text:String(t),x,y,color:this.fillStyle});
+      return original.call(this,t,x,y,...rest);
+    };
+    try { drawRanking(canvas,rows,prior,false,new Date(month+'-01T00:00:00Z'),null,false,{month,day:month+'-31',final:true}); }
+    finally { context.fillText=original; }
+    return calls;
+  };
+  const jan=draw('2027-01',valid), missing=draw('2027-01',[]), dec=draw('2026-12',valid);
+  const marker=(calls,text,color,x,y)=>calls.some(c=>c.text===text&&c.color===color&&c.x===x&&c.y===y);
+  if(!marker(jan,'+3','#70dc9c',46,111) || !marker(jan,'-1','#ff858d',46,143) ||
+     !marker(jan,'=','#aab7c7',46,175) || !marker(jan,'N','#aab7c7',27,217) ||
+     !marker(jan,'+75','#70dc9c',27,249))throw Error('Évolutions incorrectes');
+  if(dec.some(c=>['+3','-1','+75','N'].includes(c.text)) ||
+     missing.some(c=>['+3','-1','+75','N'].includes(c.text)) ||
+     !missing.some(c=>c.text.includes('Évolution indisponible')) ||
+     !jan.some(c=>c.text.includes('N : nouveau')) ||
+     !jan.some(c=>c.text.includes('joueurs naturalisés')))throw Error('Légendes ou absence de comparaison incorrectes');
+  if(canvas.width!==1440||canvas.height!==2624)throw Error('Dimensions mensuelles modifiées');
+  return true;
+};
+"""
 html = SOURCE.replace("  function articleImage(", fixtures + "  function articleImage(", 1)
 
 
@@ -130,4 +167,6 @@ with sync_playwright() as pw:
     assert reminder.is_visible() and reminder.inner_text() == "![](URL)"
     check(page, "articleCopy", "articleStatus", WEEK)
     check(page, "monthlyCopy", "monthlyStatus", MONTH)
+    assert page.evaluate("window.checkMonthlyEvolution()")
+    print("Évolution mensuelle : rangs, couleurs, archives et légendes OK")
     browser.close()
