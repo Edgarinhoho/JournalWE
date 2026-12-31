@@ -1358,7 +1358,12 @@
       }
     }
     if(parkingWeek)c.translate(0,-63);
-    if(monthlyBoard){txt((monthlyBoard.final?'Classement définitif':'Aperçu provisoire')+' – relevé du '+monthlyBoard.day,w/2,h-17,10,'#aab7c7');if(rows.some(p=>p.approximate))txt('* Valeur estimée à partir d’un historique incomplet',w/2,h-5,8,'#aab7c7');}
+    if(monthlyBoard){
+      const approximate=rows.some(p=>p.approximate);
+      txt((monthlyBoard.final?'Classement définitif':'Aperçu provisoire')+' – relevé du '+monthlyBoard.day,w/2,h-(approximate?25:17),10,'#aab7c7');
+      if(approximate)txt('* Valeur estimée à partir d’un historique incomplet',w/2,h-15,8,'#aab7c7');
+      txt('Pour les joueurs naturalisés en cours de mois, seuls les dégâts depuis leur arrivée en France sont comptabilisés.',w/2,h-5,8,'#aab7c7','center',false,w-20);
+    }
     else{
     const evolution='Évolutions par rapport à la semaine précédente';
     const noLeagues=releve&&rows.every(p=>!p.league);
