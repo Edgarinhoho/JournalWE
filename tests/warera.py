@@ -39,7 +39,7 @@ window.checkMonthlyEvolution = () => {
      monthlyPreviousRows(archive,'2026-12').length)throw Error('Archive mensuelle incorrectement validée');
   const ids = [4,1,3,81,80,...Array.from({length:65},(_,i)=>i+100)];
   const rows = ids.map((n,i)=>({user:id(n),rank:i+1,rankFR:i+1,name:'Joueur '+n,value:1000000,playerLevel:50,approximate:i===4,trophies:[0,0,0]}));
-  const logo=document.createElement('canvas');logo.width=logo.height=20;
+  const logo=document.createElement('canvas');logo.width=logo.height=20;logo.close=()=>{};
   Object.assign(rows[3],{muName:'Le Virage',muBitmap:logo});
   Object.assign(rows[4],{muName:'Unité sans logo'});
   Object.assign(rows[37],{muName:'Une unité militaire avec un nom très long',muBitmap:logo});
