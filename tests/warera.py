@@ -43,7 +43,7 @@ window.checkMonthlyEvolution = () => {
   const draw = (month,prior) => {
     const calls=[];
     context.fillText=function(t,x,y,...rest){
-      calls.push({text:String(t),x,y,color:this.fillStyle});
+      calls.push({text:String(t),x,y,color:this.fillStyle,align:this.textAlign,width:Math.min(this.measureText(String(t)).width,rest[0]??Infinity)});
       return original.call(this,t,x,y,...rest);
     };
     try { drawRanking(canvas,rows,prior,false,new Date(month+'-01T00:00:00Z'),null,false,{month,day:month+'-31',final:true}); }
@@ -52,9 +52,13 @@ window.checkMonthlyEvolution = () => {
   };
   const jan=draw('2027-01',valid), missing=draw('2027-01',[]), dec=draw('2026-12',valid);
   const marker=(calls,text,color,x,y)=>calls.some(c=>c.text===text&&c.color===color&&c.x===x&&c.y===y);
-  if(!marker(jan,'+3','#70dc9c',46,111) || !marker(jan,'-1','#ff858d',46,143) ||
-     !marker(jan,'=','#aab7c7',46,175) || !marker(jan,'N','#aab7c7',27,217) ||
-     !marker(jan,'+75','#70dc9c',27,249))throw Error('Évolutions incorrectes');
+  if(!marker(jan,'+3','#70dc9c',51,103) || !marker(jan,'-1','#ff858d',51,135) ||
+     !marker(jan,'=','#aab7c7',51,167) || !marker(jan,'N','#aab7c7',33,209) ||
+     !marker(jan,'+75','#70dc9c',33,241))throw Error('Évolutions incorrectes');
+  for(const [rank,delta,y,anchor,limit] of [['1','+3',103,45,85],['2','-1',135,45,85],['3','=',167,45,85],['4','N',209,30,58.5],['5','+75',241,30,58.5]]){
+    const r=jan.find(c=>c.text===rank&&c.y===y&&c.x===anchor), d=jan.find(c=>c.text===delta&&c.y===y&&c.x>anchor);
+    if(!r||!d||r.align!=='right'||d.align!=='left'||d.x+d.width>limit)throw Error('Évolution non alignée ou chevauchement');
+  }
   if(dec.some(c=>['+3','-1','+75','N'].includes(c.text)) ||
      missing.some(c=>['+3','-1','+75','N'].includes(c.text)) ||
      !missing.some(c=>c.text.includes('Évolution indisponible')) ||
