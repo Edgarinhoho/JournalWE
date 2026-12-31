@@ -1147,12 +1147,12 @@
     const leagueRankX=units?grid.leagueRank:legacyReleve?653:leagueBadgeX+(sizes.top===20?41:44);
     const key=units?'mu':'user', old=new Map(previous.map(p=>[p[key],p])), rh=units?37:parkingWeek?27.8:32;
     const monthlyChanges=!!monthlyBoard&&monthlyBoard.month>='2027-01'&&previous.length>0;
-    function monthlyRankChange(p,x,y){
+    function monthlyRankChange(p,x,y,max=30){
       if(!monthlyChanges)return;
       const prior=old.get(p.user);
       const n=prior?prior.rank-p.rank:null;
       const label=prior?(n===0?'=':(n>0?'+':'-')+Math.abs(n)):'N';
-      txt(label,x,y,9,prior&&n!==0?n>0?'#70dc9c':'#ff858d':'#aab7c7','center',true,30);
+      txt(label,x,y,9,prior&&n!==0?n>0?'#70dc9c':'#ff858d':'#aab7c7','left',true,max);
     }
     const millions=n=>millionValue(n)+(monthlyBoard||releve?'M':' M');
     const unitMillions=units&&sizes.top===20;
@@ -1276,8 +1276,8 @@
         rect(10,y,w-20,rh-1,fade);
         rect(10,y,3,rh-1,metal);
       }
-      txt(i+1,rankRight??rankX,mid-(monthlyChanges?6:0),monthlyChanges?16:20,['#e9c66c','#d0dae5','#b97658'][i]||'#fff',rankRight?'right':'center');
-      if(monthlyChanges)monthlyRankChange(p,rankX,mid+8);
+      txt(i+1,monthlyChanges?45:rankRight??rankX,mid,20,['#e9c66c','#d0dae5','#b97658'][i]||'#fff',monthlyChanges||rankRight?'right':'center');
+      if(monthlyChanges)monthlyRankChange(p,51,mid);
       const previousFR=prior?(prior.rankFR??(previous.findIndex(q=>q[key]===p[key])+1)):null;
       if(youth)change(Number.isInteger(prior?.releveRank)?prior.releveRank-(i+1):null,38,mid,false);
       else if(!releve&&!monthlyBoard)change(previousFR===null?null:previousFR-(i+1),rankRight+3,mid,false);
@@ -1352,15 +1352,16 @@
         rows.slice(3+col*34,3+(col+1)*34).forEach((p,j)=>{
           const y=startY+j*compactRh,mid=y+compactRh/2;
           rect(x,y,colWidth,compactRh-1,j%2?'#19283a':'#142235');
-          txt(p.rankFR??p.rank??(4+col*34+j),x+17,mid-(monthlyChanges?6:0),15);
-          if(monthlyChanges)monthlyRankChange(p,x+17,mid+8);
+          const identityShift=monthlyChanges?16:0;
+          txt(p.rankFR??p.rank??(4+col*34+j),x+(monthlyChanges?20:17),mid,15,'#fff',monthlyChanges?'right':'center');
+          if(monthlyChanges)monthlyRankChange(p,x+23,mid,24);
           if(p.bitmap){
-            const im=p.bitmap,side=Math.min(im.width,im.height),d=23,ax=x+44;
+            const im=p.bitmap,side=Math.min(im.width,im.height),d=23,ax=x+44+identityShift;
             c.save();c.beginPath();c.arc(ax,mid,d/2,0,Math.PI*2);c.clip();c.drawImage(im,(im.width-side)/2,(im.height-side)/2,side,side,ax-d/2,mid-d/2,d,d);c.restore();
           }
-          paintName(p,x+59,mid-6,x+179);
-          if(p.muBitmap){const im=p.muBitmap,scale=11/Math.max(im.width,im.height);c.drawImage(im,x+65-im.width*scale/2,mid+7-im.height*scale/2,im.width*scale,im.height*scale);}
-          txt(p.muName||(!p.muBitmap?'—':''),x+(p.muBitmap?74:59),mid+7,9,'#aab7c7','left',false,p.muBitmap?105:120);
+          paintName(p,x+59+identityShift,mid-6,x+179);
+          if(p.muBitmap){const im=p.muBitmap,scale=11/Math.max(im.width,im.height);c.drawImage(im,x+65+identityShift-im.width*scale/2,mid+7-im.height*scale/2,im.width*scale,im.height*scale);}
+          txt(p.muName||(!p.muBitmap?'—':''),x+(p.muBitmap?74:59)+identityShift,mid+7,9,'#aab7c7','left',false,(p.muBitmap?105:120)-identityShift);
           txt(Number.isInteger(p.playerLevel)?p.playerLevel:'—',x+192,mid,12);
           txt(millions(p.value)+(p.approximate?'*':''),x+240,mid,13,'#fff','center',true,68);
           (p.trophies||[]).slice(0,3).forEach((n,j)=>{if(Number.isInteger(n)&&n>0){c.save();c.translate(x+286+j*22,mid);c.scale(.7,.7);paintMonthlyTrophy(0,0,n,j);c.restore();}});
