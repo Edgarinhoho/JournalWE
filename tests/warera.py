@@ -39,15 +39,24 @@ window.checkMonthlyEvolution = () => {
      monthlyPreviousRows(archive,'2026-12').length)throw Error('Archive mensuelle incorrectement validée');
   const ids = [4,1,3,81,80,...Array.from({length:65},(_,i)=>i+100)];
   const rows = ids.map((n,i)=>({user:id(n),rank:i+1,rankFR:i+1,name:'Joueur '+n,value:1000000,playerLevel:50,approximate:i===4,trophies:[0,0,0]}));
-  const canvas = $('monthlyCanvas'), context=canvas.getContext('2d'), original=context.fillText;
+  const logo=document.createElement('canvas');logo.width=logo.height=20;
+  Object.assign(rows[3],{muName:'Le Virage',muBitmap:logo});
+  Object.assign(rows[4],{muName:'Unité sans logo'});
+  Object.assign(rows[37],{muName:'Une unité militaire avec un nom très long',muBitmap:logo});
+  const canvas = $('monthlyCanvas'), context=canvas.getContext('2d'), original=context.fillText, originalImage=context.drawImage;
   const draw = (month,prior) => {
     const calls=[];
     context.fillText=function(t,x,y,...rest){
       calls.push({text:String(t),x,y,color:this.fillStyle,align:this.textAlign,width:Math.min(this.measureText(String(t)).width,rest[0]??Infinity)});
       return original.call(this,t,x,y,...rest);
     };
+    context.drawImage=function(im,...args){
+      const [x,y,w,h]=args;
+      if(im===logo)calls.push({text:'UM logo',x,y,width:w,height:h});
+      return originalImage.call(this,im,...args);
+    };
     try { drawRanking(canvas,rows,prior,false,new Date(month+'-01T00:00:00Z'),null,false,{month,day:month+'-31',final:true}); }
-    finally { context.fillText=original; }
+    finally { context.fillText=original; context.drawImage=originalImage; }
     return calls;
   };
   const jan=draw('2027-01',valid), missing=draw('2027-01',[]), dec=draw('2026-12',valid);
@@ -77,6 +86,17 @@ window.checkMonthlyEvolution = () => {
      !missing.some(c=>c.text.includes('Évolution indisponible')) ||
      !jan.some(c=>c.text.includes('N : nouveau')) ||
      !jan.some(c=>c.text.includes('joueurs naturalisés')))throw Error('Légendes ou absence de comparaison incorrectes');
+  for(const [calls,shift,limit] of [[jan,16,169],[dec,0,179],[missing,0,179]]){
+    for(const [index,colX] of [[3,10],[37,365]]){
+      const p=rows[index], nx=colX+59+shift;
+      const name=calls.find(c=>c.text===p.name&&c.x===nx&&c.y===203);
+      const um=calls.find(c=>c.text===p.muName&&c.x===nx&&c.y===216);
+      const logo=calls.find(c=>c.text==='UM logo'&&c.x>=nx&&c.x<colX+limit&&c.y===210.5);
+      if(!name||!um||!logo||Math.abs(logo.x-(um.x+um.width+4))>0.01||logo.x+logo.width>colX+limit)throw Error('Alignement ou position du logo UM incorrects');
+    }
+    const nx=10+59+shift;
+    if(!calls.some(c=>c.text===rows[4].muName&&c.x===nx&&c.y===248))throw Error('Alignement UM sans logo incorrect');
+  }
   if(canvas.width!==1440||canvas.height!==2624)throw Error('Dimensions mensuelles modifiées');
   return true;
 };
