@@ -30,7 +30,7 @@ window.prepareTest = (monthly, images) => {
 fixtures += """
 window.checkMonthlyEvolution = () => {
   const id = n => String(n).padStart(24,'0');
-  const previous = Array.from({length:80},(_,i)=>({user:id(i+1),rank:i+1,playerLevel:i===3?47:i===0?50:i===2?52:i===79?45:49}));
+  const previous = Array.from({length:80},(_,i)=>({user:id(i+1),rank:i+1,playerLevel:i===3?47:i===0?50:i===2?52:i===79?45:49,value:i===3?250000:i===2?2250000:i===79?500000:i===1?null:1000000,approximate:i===3}));
   const archive = {month:'2026-12',day:'2026-12-31',complete:true,final:true,rows:previous};
   const valid = monthlyPreviousRows(archive,'2027-01');
   if(valid.length!==80 || monthlyPreviousRows({...archive,complete:false},'2027-01').length ||
@@ -65,6 +65,13 @@ window.checkMonthlyEvolution = () => {
     if(!d||!r||d.align!=='left'||r.align!=='right'||d.x+d.width>(top?338:225))throw Error('Évolutions de niveau incorrectes ou chevauchées');
     if(dec.some(c=>c.x===x&&c.y===y&&c.text===delta)||missing.some(c=>c.x===x&&c.y===y&&c.text===delta))throw Error('Évolution de niveau sans archive');
   }
+  for(const [delta,color,x,y] of [['+0,75M*','#70dc9c',537,111],['=','#aab7c7',537,143],['-1,25M','#ff858d',537,175],['—','#aab7c7',255,217],['+0,50M*','#70dc9c',255,249]]){
+    const d=jan.find(c=>c.text===delta&&c.color===color&&c.x===x&&c.y===y);
+    const v=jan.find(c=>c.text.startsWith('1,00M')&&c.x===x&&c.y===y-14);
+    if(!d||!v||d.align!=='center'||v.align!=='center'||d.width>(x===537?100:60))throw Error('Évolutions de dégâts incorrectes ou chevauchées');
+    if(dec.some(c=>c.x===x&&c.y===y&&c.text===delta)||missing.some(c=>c.x===x&&c.y===y&&c.text===delta))throw Error('Évolution de dégâts sans archive');
+  }
+  if(!jan.some(c=>c.text.includes('Dégâts ou évolution estimés'))||!jan.some(c=>c.text.includes('rang, niveau et dégâts')))throw Error('Légende dégâts manquante');
   if(dec.some(c=>['+3','-1','+75','N'].includes(c.text)) ||
      missing.some(c=>['+3','-1','+75','N'].includes(c.text)) ||
      !missing.some(c=>c.text.includes('Évolution indisponible')) ||
