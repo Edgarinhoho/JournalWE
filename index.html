@@ -1154,6 +1154,14 @@
       const label=prior?(n===0?'=':(n>0?'+':'-')+Math.abs(n)):'N';
       txt(label,x,y,9,prior&&n!==0?n>0?'#70dc9c':'#ff858d':'#aab7c7','left',true,max);
     }
+    function monthlyLevelChange(p,x,y,max=23){
+      if(!monthlyChanges)return;
+      const prior=old.get(p.user);
+      const known=n=>Number.isSafeInteger(n)&&n>=1;
+      const n=known(p.playerLevel)&&known(prior?.playerLevel)?p.playerLevel-prior.playerLevel:null;
+      const label=n===null?'—':n===0?'=':(n>0?'+':'-')+Math.abs(n);
+      txt(label,x,y,9,n===null||n===0?'#aab7c7':n>0?'#70dc9c':'#ff858d','left',true,max);
+    }
     const millions=n=>millionValue(n)+(monthlyBoard||releve?'M':' M');
     const unitMillions=units&&sizes.top===20;
     const totalDamage=unitMillions?millionValue:millions;
@@ -1290,7 +1298,8 @@
       }
       const name=p.name||p.username||('ID '+String(p[key]).slice(-8)), nx=avatarLeft+slot+(units?5:7);
       paintName(p,nx,mid,monthlyBoard?280:units?grid.unitNameEnd:nameEnd,units);
-      if(releve||monthlyBoard)txt(Number.isInteger(p.playerLevel)?p.playerLevel:'—',monthlyBoard?307:youth?278:280,mid,14,Number.isInteger(p.playerLevel)?'#fff':'#aab7c7');
+      if(releve||monthlyBoard)txt(Number.isInteger(p.playerLevel)?p.playerLevel:'—',monthlyBoard?307:youth?278:280,mid,14,Number.isInteger(p.playerLevel)?'#fff':'#aab7c7',monthlyChanges?'right':'center',true,monthlyChanges?24:Infinity);
+      if(monthlyChanges)monthlyLevelChange(p,312,mid);
       if(units){const n=p.memberCount,valid=Number.isInteger(n)&&n>=0;txt(valid?String(n)+(p.memberCountProvisional?'*':''):'—',grid.membersRight,mid,13,valid?'#fff':'#aab7c7','right');change(valid&&Number.isInteger(prior?.memberCount)?n-prior.memberCount:null,grid.membersRight+3,mid,false);}
       if(!units&&p.muBitmap){const im=p.muBitmap,scale=(youth?diameter:releve?20:slot)/Math.max(im.width,im.height);c.drawImage(im,umX-im.width*scale/2,mid-im.height*scale/2,im.width*scale,im.height*scale);}
       if(monthlyBoard){if(p.muName)txt(p.muName,369,mid,12,'#fff','left',true,116,false,true);else if(!p.muBitmap)txt('—',413,mid,12,'#aab7c7');}
@@ -1359,11 +1368,12 @@
             const im=p.bitmap,side=Math.min(im.width,im.height),d=23,ax=x+44+identityShift;
             c.save();c.beginPath();c.arc(ax,mid,d/2,0,Math.PI*2);c.clip();c.drawImage(im,(im.width-side)/2,(im.height-side)/2,side,side,ax-d/2,mid-d/2,d,d);c.restore();
           }
-          paintName(p,x+59+identityShift,mid-6,x+179);
+          paintName(p,x+59+identityShift,mid-6,x+(monthlyChanges?169:179));
           if(p.muBitmap){const im=p.muBitmap,scale=11/Math.max(im.width,im.height);c.drawImage(im,x+65+identityShift-im.width*scale/2,mid+7-im.height*scale/2,im.width*scale,im.height*scale);}
-          txt(p.muName||(!p.muBitmap?'—':''),x+(p.muBitmap?74:59)+identityShift,mid+7,9,'#aab7c7','left',false,(p.muBitmap?105:120)-identityShift);
-          txt(Number.isInteger(p.playerLevel)?p.playerLevel:'—',x+192,mid,12);
-          txt(millions(p.value)+(p.approximate?'*':''),x+240,mid,13,'#fff','center',true,68);
+          txt(p.muName||(!p.muBitmap?'—':''),x+(p.muBitmap?74:59)+identityShift,mid+7,9,'#aab7c7','left',false,(p.muBitmap?105:120)-identityShift-(monthlyChanges?10:0));
+          txt(Number.isInteger(p.playerLevel)?p.playerLevel:'—',x+(monthlyChanges?194:192),mid,12,'#fff',monthlyChanges?'right':'center',true,monthlyChanges?22:Infinity);
+          if(monthlyChanges)monthlyLevelChange(p,x+197,mid,17);
+          txt(millions(p.value)+(p.approximate?'*':''),x+(monthlyChanges?245:240),mid,13,'#fff','center',true,monthlyChanges?60:68);
           (p.trophies||[]).slice(0,3).forEach((n,j)=>{if(Number.isInteger(n)&&n>0){c.save();c.translate(x+286+j*22,mid);c.scale(.7,.7);paintMonthlyTrophy(0,0,n,j);c.restore();}});
         });
       }
@@ -1371,7 +1381,7 @@
     if(parkingWeek)c.translate(0,-63);
     if(monthlyBoard){
       const approximate=rows.some(p=>p.approximate);
-      const evolution=monthlyChanges?' · Évolution / mois précédent (N : nouveau)':monthlyBoard.month>='2027-01'?' · Évolution indisponible':'';
+      const evolution=monthlyChanges?' · Évolution rang et niveau / mois précédent (N : nouveau)':monthlyBoard.month>='2027-01'?' · Évolution indisponible':'';
       txt((monthlyBoard.final?'Classement définitif':'Aperçu provisoire')+' – relevé du '+monthlyBoard.day+evolution,w/2,h-(approximate?25:17),10,'#aab7c7','center',true,w-20);
       if(approximate)txt('* Valeur estimée à partir d’un historique incomplet',w/2,h-15,8,'#aab7c7');
       txt('Pour les joueurs naturalisés en cours de mois, seuls les dégâts depuis leur arrivée en France sont comptabilisés.',w/2,h-5,8,'#aab7c7','center',false,w-20);
