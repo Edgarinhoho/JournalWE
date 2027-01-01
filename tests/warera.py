@@ -191,14 +191,14 @@ window.checkLevelHistogram = () => {
     drawPyramid(data);
     if(c.width!==1920||c.height!==800||c.hidden||c.dataset.layout!=='histogram')throw Error('Histogramme non rendu');
     for(let i=0;i<14;i++){
-      if(!calls.some(v=>v.text===(i*5+1)+'–'+(i*5+5)&&v.y===306))throw Error('Tranche manquante');
+      if(!calls.some(v=>v.text===(i*5+1)+'-'+(i*5+5)&&v.y===306))throw Error('Tranche manquante');
       if(!calls.some(v=>v.text===(100*values[i]/total).toFixed(1).replace('.',',')+'%'&&v.y===328))throw Error('Pourcentage manquant');
     }
     const detailedRanges=[...Array.from({length:11},(_,i)=>[i*5+1,i*5+5]),...Array.from({length:7},(_,i)=>[56+i*2,57+i*2]),[70,70]];
     calls.length=0;
     drawPyramid({total:19,delta:0,histogramDetailed:detailedRanges.map(([min,max])=>({min,max,count:1,percent:100/19,delta:0}))});
     const labels=calls.filter(v=>v.y===306);
-    if(labels.length!==19||labels.some((v,i)=>v.text!==(i===18?'★ 70':detailedRanges[i].join('–'))))throw Error('Tranches fines incorrectes');
+    if(labels.length!==19||labels.some((v,i)=>v.text!==(i===18?'★ 70':detailedRanges[i].join('-'))))throw Error('Tranches fines incorrectes');
     if(labels[13].x-labels[12].x>=labels[3].x-labels[2].x)throw Error('Tranches supérieures pas assez fines');
     const ranges=[[1,9],[10,19],[20,29],[30,39],[40,49],[50,59],[60,69],[70,70]];
     drawPyramid({total:8,delta:null,bands:ranges.map(([min,max])=>({min,max,count:1,percent:12.5,delta:null}))});
