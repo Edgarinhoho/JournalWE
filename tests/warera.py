@@ -1,12 +1,13 @@
 """Contrôle du collage hebdomadaire et mensuel sans publication externe."""
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 SOURCE = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
 WEEK = ["État-major", "Population et situation territoriale", "Les unités militaires",
         "La Relève – Top 9,5", "Le temple des combattants"]
-MONTH = ["Les combattants du mois – Top 70"]
+MONTH = ["Les combattants du mois – Top 70", "L’Obus d’Or"]
 
 
 def fragment(start, end):
@@ -16,11 +17,35 @@ def fragment(start, end):
 
 # Réutiliser la construction des aperçus du site, sans appeler les services distants.
 fixtures = """
-window.prepareTest = (monthly, images) => {
-  const result = {url: images[0]}, week = '2026-12-21', releve = [{}];
+window.prepareTest = async (monthly, images) => {
+  const week = '2026-12-21', releve = [{}];
   const panels = [[document.createElement('canvas'), 'Population et situation territoriale']];
   if (monthly) {
-""" + fragment("$('monthlyArticleText').replaceChildren", "setStatus('monthlyStatus'") + """
+    const originalPost=postToWorker, originalRender=renderMonthlyTop70;
+    const month='2026-12', token='test-token', uploads=[];
+    monthInput.value=month;monthlyToken.value=token;
+    renderMonthlyTop70=async()=>{const c=$('monthlyCanvas');c.width=1440;c.height=2624;c.hidden=false;return '';};
+    const run=async(fail=false,missing=false)=>{
+      uploads.length=0;obusArchives.clear();
+      postToWorker=async body=>{
+        if(body.action==='monthlyTop70')return {month,final:true,complete:true};
+        if(body.action==='monthlyFinal')return missing?null:{month,day:'2026-12-31',final:true,complete:true,rows:[{rank:1,username:'Champion test'}]};
+        if(body.action!=='publishMonthlyBanner'||body.month!==month||body.token!==token||body.rankingSize!==70)throw Error('Requête inattendue');
+        const png=atob(body.image),dim=i=>[0,1,2,3].reduce((n,j)=>n*256+png.charCodeAt(i+j),0);
+        const index=uploads.length;uploads.push([dim(16),dim(20)]);
+        if(fail&&index===1)throw Error('ImgBB indisponible');
+        return {url:images[index]};
+      };
+      await runMonthly(true);
+    };
+    try{
+      await run(false,true);
+      if(uploads.length||!$('monthlyCopy').disabled||!$('monthlyStatus').textContent.includes('Obus d’Or indisponible'))throw Error('Obus absent non signalé');
+      await run(true);
+      if(uploads.length!==2||!$('monthlyCopy').disabled||!$('monthlyArticleText').hidden)throw Error('Article incomplet copiable');
+      await run();
+      if(JSON.stringify(uploads)!=='[[1440,2624],[1122,1402]]'||$('monthlyCopy').disabled)throw Error('Images mensuelles non hébergées');
+    }finally{postToWorker=originalPost;renderMonthlyTop70=originalRender;}
   } else {
 """ + fragment("const banners=[[canvas,'État-major']", "for(const [target,label] of banners)") + """
 """ + fragment("$('articleText').replaceChildren", "const missing=[]") + """
@@ -179,6 +204,7 @@ with sync_playwright() as pw:
     page = browser.new_page(permissions=["clipboard-read", "clipboard-write"])
     page.route("**/*", lambda route: route.fulfill(content_type="text/html", body=html)
                if route.request.url == "https://localhost/" else route.abort())
+    page.clock.set_fixed_time(datetime(2027, 1, 1, 12, tzinfo=timezone.utc))
     page.goto("https://localhost/", wait_until="domcontentloaded")
     reminder = page.locator("#articleCopy + span #articleCopySyntax")
     assert reminder.is_visible() and reminder.inner_text() == "![](URL)"
