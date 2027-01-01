@@ -1494,7 +1494,9 @@
       cursor+=width;
       const narrow=detailed&&b.max-b.min<4,champion=detailed&&b.min===70;
       const barWidth=width*(champion ? .50 : narrow ? .68 : .76),size=narrow?13:14;
-      if(h>0){g.fillStyle=champion?'#f4cb69':detailed&&i>=11?highColors[i-11]:colors[i];g.beginPath();g.roundRect(x-barWidth/2,bottom-h,barWidth,h,Math.min(3,h/2));g.fill();}
+      g.fillStyle=champion?'#f4cb69':detailed&&i>=11?highColors[i-11]:colors[i];
+      if(h>0){g.beginPath();g.roundRect(x-barWidth/2,bottom-h,barWidth,h,Math.min(3,h/2));g.fill();}
+      else g.fillRect(x-barWidth/2,bottom-2,barWidth,2);
       text(b.count,x,Math.max(72,bottom-h-11),narrow?14:16,'#fff','bold','center',width-3);
       text(champion?'★ 70':b.min+'–'+b.max,x,306,size,champion?'#f4cb69':'#e1efff','bold','center',width-3);
       text(b.percent.toFixed(1).replace('.',',')+'%',x,328,size,'#c7d7e9','600','center',width-3);
