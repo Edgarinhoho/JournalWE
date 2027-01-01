@@ -1471,12 +1471,11 @@
     const text=(v,x,y,z=15,col='#e1efff',weight='600',align='center',max=900)=>{g.font=weight+' '+z+'px Arial';g.fillStyle=col;g.textAlign=align;g.textBaseline='middle';g.fillText(String(v),x,y,max);};
     const delta=n=>n==null?'—':n>0?'+'+n:n===0?'=':String(n);
     const ink=n=>n>0?'#79f5a7':n<0?'#ff9292':'#a5b4c8';
-    text('RÉPARTITION DES NIVEAUX',480,25,24,'#fff','italic bold');
+    text('RÉPARTITION DES NIVEAUX',22,25,24,'#fff','italic bold','left');
     const total=p.total+' citoyens français',change=delta(p.delta);
-    g.font='600 17px Arial';const tw=g.measureText(total).width;
     g.font='600 15px Arial';const dw=g.measureText(change).width;
-    const start=480-(tw+10+dw)/2;
-    text(total,start+tw/2,52,17,'#d7e1ef');text(change,start+tw+10+dw/2,52,15,ink(p.delta));
+    text(total,938-dw-10,25,17,'#d7e1ef','600','right');
+    text(change,938,25,15,ink(p.delta),'600','right');
     const max=Math.max(1,...bands.map(b=>b.count)),raw=max/4;
     const power=10**Math.floor(Math.log10(raw)),step=Math.max(1,Math.ceil([1,2,2.5,5,10].find(v=>v*power>=raw)*power));
     const upper=Math.ceil(max/step)*step, left=22,right=938,top=82,bottom=290;
