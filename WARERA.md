@@ -73,3 +73,7 @@ python tests/warera.py
 ```
 
 [GitHub Actions](.github/workflows/warera.yml) exécute ce contrôle à chaque envoi et demande de fusion. En cas d’échec, consulter le journal du test. Le contrôle seul ne bloque pas la publication GitHub Pages.
+
+## Articles hebdomadaires archivés
+
+« Générer l’article hebdomadaire » consulte d’abord l’index de publication par semaine dans le Worker. S’il existe, les liens d’origine sont affichés dans leur ordre, sans rendu ni envoi ImgBB. Les éditions antérieures sans index sont enregistrées lors de leur prochaine génération. « Régénérer l’article » reconstruit les visuels sur confirmation ; l’index précédent n’est remplacé qu’une fois toutes les images obtenues. Les PNG originaux restent conservés ; le téléchargement combiné d’un article archivé les charge à la demande. Les corrections manuelles S50 restent en place, comme auparavant sans téléchargement combiné. Le format de copie et le mensuel ne changent pas.
