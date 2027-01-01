@@ -1487,7 +1487,7 @@
     const colors=['#315caa','#346cb0','#248aa9','#299aa3','#258a73','#4a9765','#71a34a','#91a23b','#b6ad31','#dca72d','#e38d27','#d65a24','#c33930','#8e1526'];
     bands.forEach((b,i)=>{
       const x=left+(i+.5)*width,h=(bottom-top)*b.count/upper;
-      if(h>0){g.fillStyle=colors[i];g.beginPath();g.roundRect(x-width*.34,bottom-h,width*.68,h,Math.min(3,h/2));g.fill();}
+      if(h>0){g.fillStyle=colors[i];g.beginPath();g.roundRect(x-width*.38,bottom-h,width*.76,h,Math.min(3,h/2));g.fill();}
       text(b.count,x,Math.max(72,bottom-h-11),16,'#fff','bold','center',width-5);
       text(b.min+'–'+b.max,x,306,14,'#e1efff','bold','center',width-5);
       text(b.percent.toFixed(1).replace('.',',')+'%',x,328,14,'#c7d7e9','600','center',width-5);
