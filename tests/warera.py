@@ -7,7 +7,7 @@ from playwright.sync_api import expect, sync_playwright
 SOURCE = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
 WEEK = ["État-major", "Population et situation territoriale", "Les unités militaires",
         "La Relève – Top 9,5", "Le temple des combattants"]
-MONTH = ["Les combattants du mois – Top 70", "L’Obus d’Or"]
+MONTH = ["L’Obus d’Or", "Les combattants du mois – Top 70"]
 
 
 def fragment(start, end):
@@ -44,7 +44,7 @@ window.prepareTest = async (monthly, images) => {
       await run(true);
       if(uploads.length!==2||!$('monthlyCopy').disabled||!$('monthlyArticleText').hidden)throw Error('Article incomplet copiable');
       await run();
-      if(JSON.stringify(uploads)!=='[[1440,2624],[1122,1402]]'||$('monthlyCopy').disabled)throw Error('Images mensuelles non hébergées');
+      if(JSON.stringify(uploads)!=='[[1122,1402],[1440,2624]]'||$('monthlyCopy').disabled)throw Error('Images mensuelles non hébergées');
     }finally{postToWorker=originalPost;renderMonthlyTop70=originalRender;}
   } else {
 """ + fragment("const banners=[[canvas,'État-major']", "for(const [target,label] of banners)") + """
