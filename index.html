@@ -1498,7 +1498,7 @@
       if(h>0){g.beginPath();g.roundRect(x-barWidth/2,bottom-h,barWidth,h,Math.min(3,h/2));g.fill();}
       else g.fillRect(x-barWidth/2,bottom-2,barWidth,2);
       text(b.count,x,Math.max(72,bottom-h-11),narrow?14:16,'#fff','bold','center',width-3);
-      text(champion?'★ 70':b.min+'–'+b.max,x,306,size,champion?'#f4cb69':'#e1efff','bold','center',width-3);
+      text(champion?'★ 70':b.min+'-'+b.max,x,306,size,champion?'#f4cb69':'#e1efff','bold','center',width-3);
       text(b.percent.toFixed(1).replace('.',',')+'%',x,328,size,'#c7d7e9','600','center',width-3);
       text(delta(b.delta),x,349,size,ink(b.delta),'bold','center',width-3);
     });
