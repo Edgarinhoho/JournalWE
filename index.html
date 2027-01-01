@@ -1817,7 +1817,7 @@
       const warnings=await renderMonthlyTop70(data);
       await renderObus(month);
       if(publish){
-        const banners=[[$('monthlyCanvas'),'Les combattants du mois – Top 70']];
+        const banners=[];
         if(month>=OBUS_START){
           if(!obusState||obusState.month!==month||$('obusCanvas').hidden||!obusState.entries.some(winner=>winner?.month===month))
             throw Error('Obus d’Or indisponible pour ce mois : '+$('obusStatus').textContent);
@@ -1828,6 +1828,7 @@
             banners.push([canvas,'L’Obus d’Or'+(pages>1?' – Face '+(page+1):'')]);
           }
         }
+        banners.push([$('monthlyCanvas'),'Les combattants du mois – Top 70']);
         const images=[];
         for(const [target,label] of banners){
           setStatus('monthlyStatus','Hébergement ImgBB : '+label+'…');

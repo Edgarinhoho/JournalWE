@@ -20,7 +20,7 @@ Pour une seule rubrique, le bouton **Copier l’URL** conserve le lien brut. Le 
 
 **Hebdomadaire** — État-major → Population et situation territoriale → Unités militaires → La Relève → Top 20 des combattants. Le titre a son propre bouton. Vérifier les alertes d’archives si une rubrique manque.
 
-**Mensuel** — « Les combattants du mois – Top 70 », puis « L’Obus d’Or » à partir de décembre 2026 (toutes les faces du palmarès dans l’ordre). Le bouton de copie n’est activé qu’une fois toutes les images hébergées.
+**Mensuel** — À partir de décembre 2026, « L’Obus d’Or » (toutes les faces du palmarès dans l’ordre), puis « Les combattants du mois – Top 70 ». Le bouton de copie n’est activé qu’une fois toutes les images hébergées.
 
 ## Code de référence (index.html)
 
