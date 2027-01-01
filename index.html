@@ -259,7 +259,7 @@
     <p id="nationalStatus" class="note" role="status">En attente.</p>
     <canvas id="nationalCanvas" width="1440" height="600" style="width:100%;height:auto;border-radius:8px" hidden></canvas>
 
-    <p><button id="pyramidTest">Tester la pyramide des niveaux</button> <span id="pyramidStatus" role="status"></span></p>
+    <p><button id="pyramidTest">Tester la répartition des niveaux</button> <span id="pyramidStatus" role="status"></span></p>
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0">
       <canvas id="pyramidCanvas" width="1440" height="1200" style="width:100%;height:auto" hidden></canvas>
       <canvas id="territoryCanvas" width="1440" height="1200" style="width:100%;height:auto" hidden></canvas>
@@ -1458,8 +1458,47 @@
     const step=Math.min(12,(282-y)/Math.max(1,rows.length));if(step<7){txt('Détail trop volumineux pour cet écran',180,y,9,'#a5b4c8','center');}else rows.forEach((r,i)=>txt(r.s,16,y+i*step,Math.min(r.head?10:8,step-1),r.head?'#72d7ff':'#e1efff','left',r.head));
     c.hidden=false;
   }
+  function drawLevelHistogram(p){
+    const c=$('pyramidCanvas'), bands=p.histogram;
+    if(!Array.isArray(bands)||bands.length!==14||bands.some((b,i)=>b.min!==i*5+1||b.max!==i*5+5||!Number.isInteger(b.count)||b.count<0||!Number.isFinite(b.percent))||bands.reduce((n,b)=>n+b.count,0)!==p.total)throw Error('Répartition des niveaux indisponible');
+    c.width=1920;c.height=800;c.dataset.layout='histogram';
+    const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);
+    const bg=g.createLinearGradient(0,0,960,400);bg.addColorStop(0,'#071c2d');bg.addColorStop(1,'#03101c');
+    g.fillStyle=bg;g.fillRect(0,0,960,400);
+    g.save();g.beginPath();g.roundRect(5,5,950,390,11);g.strokeStyle='#00aaff';g.lineWidth=3;g.shadowColor='#00bfff';g.shadowBlur=15;g.stroke();g.shadowBlur=0;g.strokeStyle='#a5efff';g.lineWidth=1;g.stroke();g.restore();
+    const text=(v,x,y,z=15,col='#e1efff',weight='600',align='center',max=900)=>{g.font=weight+' '+z+'px Arial';g.fillStyle=col;g.textAlign=align;g.textBaseline='middle';g.fillText(String(v),x,y,max);};
+    const delta=n=>n==null?'—':n>0?'+'+n:n===0?'=':String(n);
+    const ink=n=>n>0?'#79f5a7':n<0?'#ff9292':'#a5b4c8';
+    text('RÉPARTITION DES NIVEAUX',480,25,24,'#fff','italic bold');
+    const total=p.total+' citoyens français',change=delta(p.delta);
+    g.font='600 17px Arial';const tw=g.measureText(total).width;
+    g.font='600 15px Arial';const dw=g.measureText(change).width;
+    const start=480-(tw+10+dw)/2;
+    text(total,start+tw/2,52,17,'#d7e1ef');text(change,start+tw+10+dw/2,52,15,ink(p.delta));
+    const max=Math.max(1,...bands.map(b=>b.count)),raw=max/4;
+    const power=10**Math.floor(Math.log10(raw)),step=Math.max(1,Math.ceil([1,2,2.5,5,10].find(v=>v*power>=raw)*power));
+    const upper=Math.ceil(max/step)*step, left=56,right=938,top=82,bottom=290;
+    const width=(right-left)/14;
+    for(let n=0;n<=upper;n+=step){
+      const y=bottom-(bottom-top)*n/upper;
+      g.strokeStyle=n===0?'#6caccf':'#24485e';g.lineWidth=1;g.beginPath();g.moveTo(left,y);g.lineTo(right,y);g.stroke();
+      text(n,48,y,13,'#a5b4c8','600','right',38);
+    }
+    const colors=['#315caa','#346cb0','#248aa9','#299aa3','#258a73','#4a9765','#71a34a','#91a23b','#b6ad31','#dca72d','#e38d27','#d65a24','#c33930','#8e1526'];
+    bands.forEach((b,i)=>{
+      const x=left+(i+.5)*width,h=(bottom-top)*b.count/upper;
+      if(h>0){g.fillStyle=colors[i];g.beginPath();g.roundRect(x-width*.34,bottom-h,width*.68,h,Math.min(3,h/2));g.fill();}
+      text(b.count,x,Math.max(72,bottom-h-11),16,'#fff','bold','center',width-5);
+      text(b.min+'–'+b.max,x,306,14,'#e1efff','bold','center',width-5);
+      text(b.percent.toFixed(1).replace('.',',')+'%',x,328,14,'#c7d7e9','600','center',width-5);
+      text(delta(b.delta),x,349,14,ink(b.delta),'bold','center',width-5);
+    });
+    text('Évolution des effectifs par rapport à la semaine précédente',480,378,13,'#a5b4c8','italic');
+    c.hidden=false;
+  }
   function drawPyramid(p){
-    const c=$('pyramidCanvas'),g=c.getContext('2d');
+    if(p?.histogram)return drawLevelHistogram(p);
+    const c=$('pyramidCanvas');c.width=1440;c.height=1200;c.dataset.layout='legacy';const g=c.getContext('2d');
     if(!p||!Array.isArray(p.bands)||p.bands.length!==8||p.bands.some(b=>!Number.isFinite(b.count)||!Number.isFinite(b.percent)))throw Error('Pyramide indisponible');
     tacticalFrame(g);
     const text=(t,x,y,size,color,weight='600')=>{g.font=weight+' '+size+'px Arial';g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y)};
@@ -2031,11 +2070,14 @@
       if(article.citizens?.complete && article.citizens.pyramid)drawPyramid(article.citizens.pyramid);
       const panels=[];
       if(!$('pyramidCanvas').hidden && !$('territoryCanvas').hidden){
-        const combined=document.createElement('canvas');combined.width=1440;combined.height=600;
-        const cg=combined.getContext('2d');cg.imageSmoothingQuality='high';cg.drawImage($('pyramidCanvas'),0,0,720,600);cg.drawImage($('territoryCanvas'),720,0,720,600);
+        const histogram=$('pyramidCanvas').dataset.layout==='histogram';
+        const combined=document.createElement('canvas');combined.width=1440;combined.height=histogram?400:600;
+        const cg=combined.getContext('2d');cg.imageSmoothingQuality='high';
+        const chartWidth=histogram?960:720;
+        cg.drawImage($('pyramidCanvas'),0,0,chartWidth,combined.height);cg.drawImage($('territoryCanvas'),chartWidth,0,1440-chartWidth,combined.height);
         panels.push([combined,'Population et situation territoriale']);
       }else{
-        if(!$('pyramidCanvas').hidden)panels.push([$('pyramidCanvas'),'Pyramide des niveaux']);
+        if(!$('pyramidCanvas').hidden)panels.push([$('pyramidCanvas'),$('pyramidCanvas').dataset.layout==='histogram'?'Répartition des niveaux':'Pyramide des niveaux']);
         if(!$('territoryCanvas').hidden)panels.push([$('territoryCanvas'),'Situation territoriale']);
       }
       const banners=[[canvas,'État-major'],...panels,[$('unitsCanvas'),'Les unités militaires']];
@@ -2047,14 +2089,14 @@
         const result=await postToWorker({action:'publishBanner',weekStart:week,token,image:target.toDataURL('image/png').split(',')[1]});
         images.push(result.url);publishedBanners.push({label,url:result.url,hash:result.hash});
       }
-      setStatus('pyramidStatus',$('pyramidCanvas').hidden?'Archive citoyens indisponible : pyramide non publiée.':'Pyramide issue de l’archive hebdomadaire.');
+      setStatus('pyramidStatus',$('pyramidCanvas').hidden?'Archive citoyens indisponible : répartition non publiée.':'Répartition des niveaux issue de l’archive hebdomadaire.');
       $('articleText').replaceChildren(...weeklyImages(banners,images));imageLinks('articleText',banners,week==='2026-12-07'?null:weeklyArticleFilename(week));$('articleText').hidden=false;$('articleCopy').disabled=false;
       const missing=[];
       if(article.portraitWarning)missing.push(article.portraitWarning);
       if(missingMonthly)missing.push('Top '+weeklySizes(week).top+' — dégâts mensuels manquants pour '+missingMonthly+' combattant(s).');
       const missingLeagues=releve.filter(p=>!p.league).length;
       if(missingLeagues)missing.push('La Relève — ligues non archivées pour '+missingLeagues+' combattant(s).');
-      if($('pyramidCanvas').hidden)missing.push('Pyramide des niveaux : archive incomplète ou indisponible.');
+      if($('pyramidCanvas').hidden)missing.push('Répartition des niveaux : archive incomplète ou indisponible.');
       if(!releve.length)missing.push('La Relève : '+(article.releveReason||'archive indisponible.'));
       const publishedRows=article.players.concat(article.units,releve);
       const status=(missing.length?'Article incomplet, prêt à copier : '+missing.join(' '):'Article prêt à copier.')+(article.players.concat(releve).some(p=>!p.name&&!p.username)?' Certains pseudonymes sont indisponibles : identifiants abrégés affichés.':'')+(publishedRows.some(p=>!p.league||p.leagueProvisional)?' Certaines ligues sont absentes ou provisoires.':'')+profileWarnings(publishedRows);
