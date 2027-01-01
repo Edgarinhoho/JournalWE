@@ -1476,6 +1476,7 @@
     g.font='600 15px Arial';const dw=g.measureText(change).width;
     text(total,938-dw-10,25,24,'#d7e1ef','600','right');
     text(change,938,25,15,ink(p.delta),'600','right');
+    const headerZones=[];
     const stats=p.levelStats;
     const showStats=stats&&Number.isFinite(stats.mean)&&Number.isFinite(stats.median);
     if(showStats){
@@ -1488,6 +1489,7 @@
         const rounded=Number.isFinite(variation)?Math.round(Math.abs(variation)*10**decimals)/10**decimals*Math.sign(variation):null;
         const evolution=rounded==null?'—':rounded===0?'=':(rounded>0?'+':'')+format(rounded);
         text(evolution,150+numberWidth+9,y,13,ink(rounded),'600','left');
+        g.font='600 13px Arial';headerZones.push({left:22,right:150+numberWidth+9+g.measureText(evolution).width,y});
       };
       stat('NIVEAU MOYEN',stats.mean,stats.meanDelta,45,1);
       stat('NIVEAU MÉDIAN',stats.median,stats.medianDelta,62,Number.isInteger(stats.median)&&(!Number.isFinite(stats.medianDelta)||Number.isInteger(stats.medianDelta))?0:1);
@@ -1510,6 +1512,7 @@
       const row=peopleShown[i],col=Math.floor(i/6),y=44+(i%6)*14,right=938-col*230;
       const flag=row.kind!=='inactive',label=String(row.username||'');
       g.font='600 12px Arial';const tw=Math.min(190,g.measureText(label).width),flagRoom=flag?24:0;
+      headerZones.push({left:right-flagRoom-tw-16,right,y});
       pictogram(row.kind,right-flagRoom-tw-10,y,6);
       text(label,right-flagRoom,y,12,'#e1efff','600','right',190);
       if(flag){
@@ -1518,12 +1521,22 @@
         else text(row.code?.toUpperCase()||'?',right,y,10,'#c7d7e9','600','right',20);
       }
     }
-    if(people.length>12)text('+'+(people.length-12)+' mouvements',938,44+nameRows*14,11,'#c7d7e9','600','right');
+    if(people.length>12){const label='+'+(people.length-12)+' mouvements',y=44+nameRows*14;text(label,938,y,11,'#c7d7e9','600','right');g.font='600 11px Arial';headerZones.push({left:938-g.measureText(label).width,right:938,y});}
     const max=Math.max(1,...bands.map(b=>b.count)),raw=max/4;
     const power=10**Math.floor(Math.log10(raw)),step=Math.max(1,Math.ceil([1,2,2.5,5,10].find(v=>v*power>=raw)*power));
-    const upper=Math.ceil(max/step)*step, left=22,right=938,top=Math.max(showStats?94:82,44+nameRows*14+(people.length>12?16:0)+10),bottom=movement?280:290;
+    const upper=Math.ceil(max/step)*step, left=22,right=938,bottom=movement?280:290;
     const weights=bands.map(b=>!detailed?1:b.min===70?0.92:b.max-b.min===4?1.25:0.9);
     const scale=(right-left)/weights.reduce((sum,w)=>sum+w,0);
+    // Keep the grid below header text, but reserve extra height only where a bar label would actually overlap it.
+    let top=Math.max(74,...headerZones.map(zone=>zone.y+9)),edge=left;
+    bands.forEach((b,i)=>{
+      const w=weights[i]*scale,fraction=b.count/upper;
+      if(fraction>0)for(const zone of headerZones){
+        if(edge<zone.right+3&&edge+w>zone.left-3)
+          top=Math.max(top,Math.ceil(bottom+(zone.y+27-bottom)/fraction));
+      }
+      edge+=w;
+    });
     for(let n=0;n<=upper;n+=step){
       const y=bottom-(bottom-top)*n/upper;
       g.strokeStyle=n===0?'#6caccf':'#24485e';g.lineWidth=1;g.beginPath();g.moveTo(left,y);g.lineTo(right,y);g.stroke();
@@ -1539,7 +1552,7 @@
       g.fillStyle=champion?'#a238ff':detailed&&i>=11?highColors[i-11]:colors[i];
       if(h>0){g.beginPath();g.roundRect(x-barWidth/2,bottom-h,barWidth,h,Math.min(3,h/2));g.fill();}
       else g.fillRect(x-barWidth/2,bottom-2,barWidth,2);
-      text(b.count,x,Math.max(72,bottom-h-11),narrow?14:16,'#fff','bold','center',width-3);
+      text(b.count,x,bottom-h-11,narrow?14:16,'#fff','bold','center',width-3);
       if(champion)text('★70',x,bottom+11.5,size,'#a238ff','bold','center',width-3);
       else{
         const parts=[[String(b.min),'bold'],['-','normal'],[String(b.max),'bold']];
