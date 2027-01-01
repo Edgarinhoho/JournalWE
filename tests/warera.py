@@ -180,6 +180,28 @@ window.checkWeeklyArchive = async () => {
   return true;
 };
 """
+fixtures += """
+window.checkLevelHistogram = () => {
+  const values = Array.from({length:14},(_,i)=>i);
+  const total=values.reduce((a,b)=>a+b,0);
+  const data={total,delta:0,histogram:values.map((count,i)=>({min:i*5+1,max:i*5+5,count,percent:100*count/total,delta:i-6}))};
+  const c=$('pyramidCanvas'),calls=[],proto=CanvasRenderingContext2D.prototype,original=proto.fillText;
+  proto.fillText=function(text,x,y,...rest){if(this.canvas===c)calls.push({text:String(text),x,y});return original.call(this,text,x,y,...rest);};
+  try{
+    drawPyramid(data);
+    if(c.width!==1920||c.height!==800||c.hidden||c.dataset.layout!=='histogram')throw Error('Histogramme non rendu');
+    for(let i=0;i<14;i++){
+      if(!calls.some(v=>v.text===(i*5+1)+'–'+(i*5+5)&&v.y===306))throw Error('Tranche manquante');
+      if(!calls.some(v=>v.text===(100*values[i]/total).toFixed(1).replace('.',',')+'%'&&v.y===328))throw Error('Pourcentage manquant');
+    }
+    const ranges=[[1,9],[10,19],[20,29],[30,39],[40,49],[50,59],[60,69],[70,70]];
+    drawPyramid({total:8,delta:null,bands:ranges.map(([min,max])=>({min,max,count:1,percent:12.5,delta:null}))});
+    if(c.width!==1440||c.height!==1200||c.dataset.layout!=='legacy')throw Error('Ancienne pyramide incompatible');
+  }finally{proto.fillText=original;c.hidden=true;}
+  return true;
+};
+"""
+
 html = SOURCE.replace("  function articleImage(", fixtures + "  function articleImage(", 1)
 
 
@@ -288,4 +310,6 @@ with sync_playwright() as pw:
     print("Évolution mensuelle : rangs, couleurs, archives et légendes OK")
     assert page.evaluate("window.checkWeeklyArchive()")
     print("Archive hebdomadaire : première génération, réutilisation et régénération OK")
+    assert page.evaluate("window.checkLevelHistogram()")
+    print("Histogramme : 14 tranches et ancien format OK")
     browser.close()
