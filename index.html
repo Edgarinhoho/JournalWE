@@ -1817,11 +1817,27 @@
       const warnings=await renderMonthlyTop70(data);
       await renderObus(month);
       if(publish){
-        setStatus('monthlyStatus','Hébergement ImgBB du Top 70…');
-        const result=await postToWorker({action:'publishMonthlyBanner',month,token,rankingSize:70,image:$('monthlyCanvas').toDataURL('image/png').split(',')[1]});
-        $('monthlyArticleText').replaceChildren(articleImage(result.url,'Les combattants du mois – Top 70'));
-        imageLinks('monthlyArticleText',[[$('monthlyCanvas'),'Top 70']]);$('monthlyArticleText').hidden=false;$('monthlyCopy').disabled=false;
-        setStatus('monthlyStatus','Article mensuel prêt à copier.'+warnings);
+        const banners=[[$('monthlyCanvas'),'Les combattants du mois – Top 70']];
+        if(month>=OBUS_START){
+          if(!obusState||obusState.month!==month||$('obusCanvas').hidden||!obusState.entries.some(winner=>winner?.month===month))
+            throw Error('Obus d’Or indisponible pour ce mois : '+$('obusStatus').textContent);
+          const pages=Math.ceil(obusState.entries.length/OBUS_PAGE_SIZE);
+          for(let page=0;page<pages;page++){
+            const canvas=page===pages-1?$('obusCanvas'):document.createElement('canvas');
+            if(page!==pages-1)paintObusPage(canvas,obusState.art,obusState.entries,page);
+            banners.push([canvas,'L’Obus d’Or'+(pages>1?' – Face '+(page+1):'')]);
+          }
+        }
+        const images=[];
+        for(const [target,label] of banners){
+          setStatus('monthlyStatus','Hébergement ImgBB : '+label+'…');
+          const result=await postToWorker({action:'publishMonthlyBanner',month,token,rankingSize:70,image:target.toDataURL('image/png').split(',')[1]});
+          images.push(result.url);
+        }
+        $('monthlyArticleText').replaceChildren(...weeklyImages(banners,images));
+        imageLinks('monthlyArticleText',banners);$('monthlyArticleText').hidden=false;$('monthlyCopy').disabled=false;
+        const missingObus=obusState?.entries.some(winner=>!winner);
+        setStatus('monthlyStatus','Article mensuel prêt à copier.'+warnings+(missingObus?' '+$('obusStatus').textContent:''));
       }else setStatus('monthlyStatus',(data.final?'Archive mensuelle définitive.':'Aperçu mensuel provisoire – aucune publication.')+warnings);
     }catch(e){setStatus('monthlyStatus',e.message,true);}
     finally{other.forEach((id,i)=>$(id).disabled=states[i]);lockEdition(id,false);}
