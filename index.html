@@ -1459,8 +1459,10 @@
     c.hidden=false;
   }
   function drawLevelHistogram(p){
-    const c=$('pyramidCanvas'), bands=p.histogram;
-    if(!Array.isArray(bands)||bands.length!==14||bands.some((b,i)=>b.min!==i*5+1||b.max!==i*5+5||!Number.isInteger(b.count)||b.count<0||!Number.isFinite(b.percent))||bands.reduce((n,b)=>n+b.count,0)!==p.total)throw Error('Répartition des niveaux indisponible');
+    const c=$('pyramidCanvas'), detailed=Array.isArray(p.histogramDetailed),bands=detailed?p.histogramDetailed:p.histogram;
+    const standardRanges=Array.from({length:14},(_,i)=>[i*5+1,i*5+5]);
+    const ranges=detailed?[...standardRanges.slice(0,11),...Array.from({length:7},(_,i)=>[56+i*2,57+i*2]),[70,70]]:standardRanges;
+    if(!Array.isArray(bands)||bands.length!==ranges.length||bands.some((b,i)=>b.min!==ranges[i][0]||b.max!==ranges[i][1]||!Number.isInteger(b.count)||b.count<0||!Number.isFinite(b.percent))||bands.reduce((n,b)=>n+b.count,0)!==p.total)throw Error('Répartition des niveaux indisponible');
     c.width=1920;c.height=800;c.dataset.layout='histogram';
     const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);
     const bg=g.createLinearGradient(0,0,960,400);bg.addColorStop(0,'#071c2d');bg.addColorStop(1,'#03101c');
@@ -1478,26 +1480,32 @@
     const max=Math.max(1,...bands.map(b=>b.count)),raw=max/4;
     const power=10**Math.floor(Math.log10(raw)),step=Math.max(1,Math.ceil([1,2,2.5,5,10].find(v=>v*power>=raw)*power));
     const upper=Math.ceil(max/step)*step, left=56,right=938,top=82,bottom=290;
-    const width=(right-left)/14;
+    const weights=bands.map(b=>!detailed?1:b.min===70?0.92:b.max-b.min===4?1.25:0.9);
+    const scale=(right-left)/weights.reduce((sum,w)=>sum+w,0);
     for(let n=0;n<=upper;n+=step){
       const y=bottom-(bottom-top)*n/upper;
       g.strokeStyle=n===0?'#6caccf':'#24485e';g.lineWidth=1;g.beginPath();g.moveTo(left,y);g.lineTo(right,y);g.stroke();
       text(n,48,y,13,'#a5b4c8','600','right',38);
     }
     const colors=['#315caa','#346cb0','#248aa9','#299aa3','#258a73','#4a9765','#71a34a','#91a23b','#b6ad31','#dca72d','#e38d27','#d65a24','#c33930','#8e1526'];
+    const highColors=['#da7629','#d66a28','#d65a24','#d04927','#c33930','#ae2931','#8e1526'];
+    let cursor=left;
     bands.forEach((b,i)=>{
-      const x=left+(i+.5)*width,h=(bottom-top)*b.count/upper;
-      if(h>0){g.fillStyle=colors[i];g.beginPath();g.roundRect(x-width*.38,bottom-h,width*.76,h,Math.min(3,h/2));g.fill();}
-      text(b.count,x,Math.max(72,bottom-h-11),16,'#fff','bold','center',width-5);
-      text(b.min+'–'+b.max,x,306,14,'#e1efff','bold','center',width-5);
-      text(b.percent.toFixed(1).replace('.',',')+'%',x,328,14,'#c7d7e9','600','center',width-5);
-      text(delta(b.delta),x,349,14,ink(b.delta),'bold','center',width-5);
+      const width=weights[i]*scale,x=cursor+width/2,h=(bottom-top)*b.count/upper;
+      cursor+=width;
+      const narrow=detailed&&b.max-b.min<4,champion=detailed&&b.min===70;
+      const barWidth=width*(champion ? .50 : narrow ? .68 : .76),size=narrow?13:14;
+      if(h>0){g.fillStyle=champion?'#f4cb69':detailed&&i>=11?highColors[i-11]:colors[i];g.beginPath();g.roundRect(x-barWidth/2,bottom-h,barWidth,h,Math.min(3,h/2));g.fill();}
+      text(b.count,x,Math.max(72,bottom-h-11),narrow?14:16,'#fff','bold','center',width-3);
+      text(champion?'★ 70':b.min+'–'+b.max,x,306,size,champion?'#f4cb69':'#e1efff','bold','center',width-3);
+      text(b.percent.toFixed(1).replace('.',',')+'%',x,328,size,'#c7d7e9','600','center',width-3);
+      text(delta(b.delta),x,349,size,ink(b.delta),'bold','center',width-3);
     });
     text('Évolution des effectifs par rapport à la semaine précédente',480,378,13,'#a5b4c8','italic');
     c.hidden=false;
   }
   function drawPyramid(p){
-    if(p?.histogram)return drawLevelHistogram(p);
+    if(p?.histogramDetailed||p?.histogram)return drawLevelHistogram(p);
     const c=$('pyramidCanvas');c.width=1440;c.height=1200;c.dataset.layout='legacy';const g=c.getContext('2d');
     if(!p||!Array.isArray(p.bands)||p.bands.length!==8||p.bands.some(b=>!Number.isFinite(b.count)||!Number.isFinite(b.percent)))throw Error('Pyramide indisponible');
     tacticalFrame(g);
