@@ -1479,13 +1479,12 @@
     text(total,start+tw/2,52,17,'#d7e1ef');text(change,start+tw+10+dw/2,52,15,ink(p.delta));
     const max=Math.max(1,...bands.map(b=>b.count)),raw=max/4;
     const power=10**Math.floor(Math.log10(raw)),step=Math.max(1,Math.ceil([1,2,2.5,5,10].find(v=>v*power>=raw)*power));
-    const upper=Math.ceil(max/step)*step, left=56,right=938,top=82,bottom=290;
+    const upper=Math.ceil(max/step)*step, left=22,right=938,top=82,bottom=290;
     const weights=bands.map(b=>!detailed?1:b.min===70?0.92:b.max-b.min===4?1.25:0.9);
     const scale=(right-left)/weights.reduce((sum,w)=>sum+w,0);
     for(let n=0;n<=upper;n+=step){
       const y=bottom-(bottom-top)*n/upper;
       g.strokeStyle=n===0?'#6caccf':'#24485e';g.lineWidth=1;g.beginPath();g.moveTo(left,y);g.lineTo(right,y);g.stroke();
-      text(n,48,y,13,'#a5b4c8','600','right',38);
     }
     const colors=['#315caa','#346cb0','#248aa9','#299aa3','#258a73','#4a9765','#71a34a','#91a23b','#b6ad31','#dca72d','#e38d27','#d65a24','#c33930','#8e1526'];
     const highColors=['#da7629','#d66a28','#d65a24','#d04927','#c33930','#ae2931','#8e1526'];
