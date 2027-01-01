@@ -259,7 +259,7 @@
     <p id="nationalStatus" class="note" role="status">En attente.</p>
     <canvas id="nationalCanvas" width="1440" height="600" style="width:100%;height:auto;border-radius:8px" hidden></canvas>
 
-    <p><button id="pyramidTest">Tester la répartition des niveaux</button> <span id="pyramidStatus" role="status"></span></p>
+    <p><button id="pyramidTest">Tester la répartition des niveaux</button> <button id="citizenOriginsOpen" type="button">Compléter les pays d’origine</button> <span id="pyramidStatus" role="status"></span></p><div id="citizenOriginsEditor" hidden><div id="citizenOriginsRows"></div><button id="citizenOriginsSave" type="button">Enregistrer les pays d’origine</button> <span id="citizenOriginsStatus" role="status"></span></div>
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0">
       <canvas id="pyramidCanvas" width="1440" height="1200" style="width:100%;height:auto" hidden></canvas>
       <canvas id="territoryCanvas" width="1440" height="1200" style="width:100%;height:auto" hidden></canvas>
@@ -1476,9 +1476,36 @@
     g.font='600 15px Arial';const dw=g.measureText(change).width;
     text(total,938-dw-10,25,17,'#d7e1ef','600','right');
     text(change,938,25,15,ink(p.delta),'600','right');
+    const movement=p.movements;
+    const people=movement?[...movement.arrivals.map(r=>({...r,kind:'arrival',code:r.origin})),...movement.departures.map(r=>({...r,kind:'departure',code:conquestCountryCodes[r.country]})),...movement.inactive.map(r=>({...r,kind:'inactive'}))]:[];
+    const peopleShown=people.slice(0,12),nameRows=Math.min(6,peopleShown.length);
+    function pictogram(kind,x,y,r){
+      g.fillStyle=kind==='arrival'?'#22965b':kind==='departure'?'#d63240':'#783ab5';
+      g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
+      g.strokeStyle='#fff';g.lineWidth=r*.32;g.lineCap='round';g.lineJoin='round';g.beginPath();
+      if(kind==='inactive'){g.moveTo(x-r*.42,y-r*.42);g.lineTo(x+r*.42,y+r*.42);g.moveTo(x+r*.42,y-r*.42);g.lineTo(x-r*.42,y+r*.42);}
+      else{const d=kind==='arrival'?1:-1;g.moveTo(x-d*r*.54,y);g.lineTo(x+d*r*.54,y);g.moveTo(x+d*r*.13,y-r*.38);g.lineTo(x+d*r*.54,y);g.lineTo(x+d*r*.13,y+r*.38);}
+      g.stroke();
+    }
+    function progression(x,y,r){
+      g.beginPath();g.strokeStyle='#76cfff';g.lineWidth=1.6;g.moveTo(x-r,y+r);g.lineTo(x+r,y-r);g.moveTo(x-r*.15,y-r);g.lineTo(x+r,y-r);g.lineTo(x+r,y+r*.15);g.stroke();
+    }
+    for(let i=0;i<peopleShown.length;i++){
+      const row=peopleShown[i],col=Math.floor(i/6),y=44+(i%6)*14,right=938-col*230;
+      const flag=row.kind!=='inactive',label=String(row.username||'');
+      g.font='600 12px Arial';const tw=Math.min(190,g.measureText(label).width),flagRoom=flag?24:0;
+      pictogram(row.kind,right-flagRoom-tw-10,y,6);
+      text(label,right-flagRoom,y,12,'#e1efff','600','right',190);
+      if(flag){
+        const bitmap=p.movementFlags?.[row.code];
+        if(bitmap)g.drawImage(bitmap,right-18,y-5,18,10);
+        else text(row.code?.toUpperCase()||'?',right,y,10,'#c7d7e9','600','right',20);
+      }
+    }
+    if(people.length>12)text('+'+(people.length-12)+' mouvements',938,44+nameRows*14,11,'#c7d7e9','600','right');
     const max=Math.max(1,...bands.map(b=>b.count)),raw=max/4;
     const power=10**Math.floor(Math.log10(raw)),step=Math.max(1,Math.ceil([1,2,2.5,5,10].find(v=>v*power>=raw)*power));
-    const upper=Math.ceil(max/step)*step, left=22,right=938,top=82,bottom=290;
+    const upper=Math.ceil(max/step)*step, left=22,right=938,top=Math.max(82,44+nameRows*14+(people.length>12?16:0)+10),bottom=movement?280:290;
     const weights=bands.map(b=>!detailed?1:b.min===70?0.92:b.max-b.min===4?1.25:0.9);
     const scale=(right-left)/weights.reduce((sum,w)=>sum+w,0);
     for(let n=0;n<=upper;n+=step){
@@ -1497,19 +1524,34 @@
       if(h>0){g.beginPath();g.roundRect(x-barWidth/2,bottom-h,barWidth,h,Math.min(3,h/2));g.fill();}
       else g.fillRect(x-barWidth/2,bottom-2,barWidth,2);
       text(b.count,x,Math.max(72,bottom-h-11),narrow?14:16,'#fff','bold','center',width-3);
-      if(champion)text('★ 70',x,306,size,'#a238ff','bold','center',width-3);
+      if(champion)text('★70',x,bottom+12,size,'#a238ff','bold','center',width-3);
       else{
         const parts=[[String(b.min),'bold'],['-','normal'],[String(b.max),'bold']];
         const widths=parts.map(([v,weight])=>{g.font=weight+' '+size+'px Arial';return g.measureText(v).width;});
         const totalWidth=widths.reduce((sum,w)=>sum+w,0),ratio=Math.min(1,(width-3)/totalWidth);
         let start=x-totalWidth*ratio/2;
-        parts.forEach(([v,weight],j)=>{const w=widths[j]*ratio;text(v,start+w/2,306,size,'#e1efff',weight,'center',w);start+=w;});
+        parts.forEach(([v,weight],j)=>{const w=widths[j]*ratio;text(v,start+w/2,bottom+12,size,'#e1efff',weight,'center',w);start+=w;});
       }
-      text(b.percent.toFixed(1).replace('.',',')+'%',x,328,size,'#c7d7e9','600','center',width-3);
-      text(delta(b.delta),x,349,size,ink(b.delta),'bold','center',width-3);
+      text(b.percent.toFixed(1).replace('.',',')+'%',x,bottom+32,size,'#c7d7e9','600','center',width-3);
+      text(delta(b.delta),x,bottom+53,size,ink(b.delta),'bold','center',width-3);
+      if(movement){const y=bottom+72;progression(x-width*.25,y,3);text(b.progressed??'—',x-width*.09,y,10,'#76cfff','bold','center',width*.30);pictogram('inactive',x+width*.12,y,5);text(b.inactive??'—',x+width*.34,y,10,'#dfbaff','bold','center',width*.27);}
     });
-    text('Évolution des effectifs par rapport à la semaine précédente',480,378,13,'#a5b4c8','italic');
+    if(movement){
+      progression(30,376,4);text('Passage à la tranche supérieure',40,376,11,'#c7d7e9','600','left');
+      pictogram('inactive',259,376,6);text('Nouveaux inactifs (7 j)',270,376,11,'#c7d7e9','600','left');
+      pictogram('arrival',425,376,6);text('Arrivée',436,376,11,'#c7d7e9','600','left');
+      pictogram('departure',500,376,6);text('Départ',511,376,11,'#c7d7e9','600','left');
+      if(movement.unresolved)text(movement.unresolved+' disparition(s) non expliquée(s)',938,376,10,'#a5b4c8','600','right',345);
+    }else text('Évolution des effectifs par rapport à la semaine précédente',480,378,13,'#a5b4c8','italic');
     c.hidden=false;
+  }
+  async function drawPyramidWithMovements(p){
+    const moves=p?.movements;
+    if(!moves)return drawPyramid(p);
+    const codes=[...new Set([...moves.arrivals.map(r=>r.origin),...moves.departures.map(r=>conquestCountryCodes[r.country])].filter(code=>/^[a-z]{2}$/.test(code||'')))];
+    const movementFlags={};
+    await Promise.all(codes.map(async code=>{try{const r=await fetch('https://flagcdn.com/w40/'+code+'.png',{signal:AbortSignal.timeout(3500)});if(r.ok)movementFlags[code]=await createImageBitmap(await r.blob());}catch{}}));
+    try{return drawPyramid({...p,movementFlags});}finally{Object.values(movementFlags).forEach(b=>b.close());}
   }
   function drawPyramid(p){
     if(p?.histogramDetailed||p?.histogram)return drawLevelHistogram(p);
@@ -1554,11 +1596,46 @@
       else sessionStorage.removeItem(publishTokenSessionKey);
     }catch(e){}
   });
+  let originEditorDay=null;
+  $('citizenOriginsOpen').addEventListener('click',async()=>{
+    const editor=$('citizenOriginsEditor'),rows=$('citizenOriginsRows'),button=$('citizenOriginsOpen');
+    originEditorDay=null;rows.replaceChildren();editor.hidden=false;button.disabled=true;$('citizenOriginsSave').disabled=true;
+    try{
+      const token=$('publishToken').value;if(!token)throw Error('Saisis le mot de passe de publication.');
+      const week=weekInput.value,day=new Date(Date.parse(week+'T00:00:00Z')+6*86400000).toISOString().slice(0,10);
+      const data=await postToWorker({action:'citizenSummary',day,token});
+      const movements=data.pyramid?.movements;if(!movements)throw Error('Mouvements indisponibles pour cette semaine.');
+      if(week!==weekInput.value)return;
+      const regionNames=new Intl.DisplayNames(['fr'],{type:'region'});
+      const codes=[...new Set(Object.values(conquestCountryCodes))].filter(c=>c!=='fr').sort((a,b)=>regionNames.of(a.toUpperCase()).localeCompare(regionNames.of(b.toUpperCase()),'fr'));
+      for(const player of movements.arrivals){
+        const label=document.createElement('label'),select=document.createElement('select'),line=document.createElement('p');
+        label.textContent=player.username+' : ';select.dataset.user=player.user;
+        const unknown=document.createElement('option');unknown.value='';unknown.textContent='Pays inconnu';select.append(unknown);
+        for(const code of codes){const o=document.createElement('option');o.value=code;o.textContent=regionNames.of(code.toUpperCase());select.append(o);}
+        select.value=player.origin||'';label.append(select);line.append(label);rows.append(line);
+      }
+      originEditorDay=day;$('citizenOriginsSave').disabled=!movements.arrivals.length;
+      setStatus('citizenOriginsStatus',movements.arrivals.length?movements.arrivals.length+' arrivée(s) à vérifier.':'Aucune arrivée étrangère détectée.');
+      await drawPyramidWithMovements(data.pyramid);
+    }catch(e){setStatus('citizenOriginsStatus',e.message,true)}finally{button.disabled=false;}
+  });
+  $('citizenOriginsSave').addEventListener('click',async()=>{
+    const button=$('citizenOriginsSave');button.disabled=true;
+    try{
+      const day=new Date(Date.parse(weekInput.value+'T00:00:00Z')+6*86400000).toISOString().slice(0,10);
+      if(day!==originEditorDay)throw Error('Semaine modifiée : recharge les arrivées.');
+      const token=$('publishToken').value,origins=Object.fromEntries([...$('citizenOriginsRows').querySelectorAll('select')].map(e=>[e.dataset.user,e.value]));
+      await postToWorker({action:'citizenOriginsSave',day,origins,token});
+      setStatus('citizenOriginsStatus','Pays enregistrés. Régénère uniquement si l’article était déjà publié.');
+      const data=await postToWorker({action:'citizenSummary',day,token});if(data.pyramid)await drawPyramidWithMovements(data.pyramid);
+    }catch(e){setStatus('citizenOriginsStatus',e.message,true)}finally{button.disabled=false}
+  });
   $('pyramidTest').addEventListener('click',async()=>{
     const button=$('pyramidTest');button.disabled=true;$('pyramidCanvas').hidden=true;
     try{const token=$('publishToken').value;if(!token)throw Error('Saisis le mot de passe de publication.');
       setStatus('pyramidStatus','Collecte de test…');const data=await postToWorker({action:'citizenTest',token});
-      if(!data.complete||!data.pyramid)throw Error('Collecte incomplète : relance le test.');drawPyramid(data.pyramid);setStatus('pyramidStatus','Test uniquement — tous les citoyens français.');
+      if(!data.complete||!data.pyramid)throw Error('Collecte incomplète : relance le test.');await drawPyramidWithMovements(data.pyramid);setStatus('pyramidStatus','Test uniquement — tous les citoyens français.');
     }catch(e){setStatus('pyramidStatus',e.message,true)}finally{button.disabled=false}
   });
   async function loadWeeklyPortraits(article,releve){
@@ -2082,7 +2159,7 @@
       setStatus('nationalStatus','Archive finale du dimanche 23 h 58 UTC. Plaques : gouvernement actuel.');
       const images=[],publishedBanners=[];
       $('pyramidCanvas').hidden=true;
-      if(article.citizens?.complete && article.citizens.pyramid)drawPyramid(article.citizens.pyramid);
+      if(article.citizens?.complete && article.citizens.pyramid)await drawPyramidWithMovements(article.citizens.pyramid);
       const panels=[];
       if(!$('pyramidCanvas').hidden && !$('territoryCanvas').hidden){
         const histogram=$('pyramidCanvas').dataset.layout==='histogram';
