@@ -108,10 +108,24 @@ window.checkMonthlyEvolution = () => {
 """
 fixtures += """
 window.checkWeeklyArchive = async () => {
-  const post=postToWorker, draw=drawArchivedRankings, national=drawNational, confirmBefore=window.confirm;
+  const post=postToWorker, draw=drawArchivedRankings, national=drawNational, confirmBefore=window.confirm, originalLoader=loadWeeklyOriginals;
   const week='2026-12-21', token='test-token', calls=[];
   let stored=null, uploads=0, generation=0, fail=false;
   const banners=['État-major','Les unités militaires','La Relève – Top 9,5','Le temple des combattants'];
+  async function checkDownloadName(){
+    const anchorClick=HTMLAnchorElement.prototype.click;
+    let filename=null;
+    HTMLAnchorElement.prototype.click=function(){filename=this.download;};
+    try{
+      const save=Array.from($('articleTextLinks').querySelectorAll('button')).find(b=>b.textContent==='Télécharger l’article en un seul PNG');
+      if(!save)throw Error('Téléchargement absent');
+      await save.onclick();
+      if(filename!=='JournalWE-S52-2026.png')throw Error('Nom PNG incorrect : '+filename);
+    }finally{HTMLAnchorElement.prototype.click=anchorClick;}
+  }
+  if(weeklyArticleFilename('2026-12-28')!=='JournalWE-S53-2026.png'||
+     weeklyArticleFilename('2027-01-04')!=='JournalWE-S01-2027.png'||
+     weeklyArticleFilename('2024-12-30')!=='JournalWE-S01-2025.png')throw Error('Numéro de semaine ISO incorrect');
   try{
     window.confirm=()=>true;
     $('publishToken').value=token;
@@ -145,12 +159,15 @@ window.checkWeeklyArchive = async () => {
     };
     await runWeeklyArticle(false);
     if(!stored||generation!==1||uploads!==4||$('articleCopy').disabled)throw Error('Première génération non archivée');
+    await checkDownloadName();
     const first=stored;
     calls.length=0;
     await runWeeklyArticle(false);
     if(JSON.stringify(calls)!=='["weeklyArticleArchive"]'||generation!==1||uploads!==4||$('articleCopy').disabled||!$('articleStatus').textContent.includes('sans nouvel hébergement'))throw Error('Archive non réutilisée directement');
     if(JSON.stringify(Array.from($('articleText').querySelectorAll('img'),img=>img.src))!==JSON.stringify(first.banners.map(b=>b.url)))throw Error('Liens historiques modifiés');
     if(!$('articleTextLinks').querySelector('button[data-warera-tag-copy]')||!$('articleTextLinks').textContent.includes('Télécharger l’article en un seul PNG'))throw Error('Liens et téléchargement absents');
+    loadWeeklyOriginals=async archive=>archive.banners.map(()=>{const c=document.createElement('canvas');c.width=800;c.height=200;return c;});
+    await checkDownloadName();
     fail=true;
     await runWeeklyArticle(true);
     if(stored!==first||!$('articleCopy').disabled)throw Error('Une régénération échouée a remplacé l’archive');
@@ -159,7 +176,7 @@ window.checkWeeklyArchive = async () => {
     if(stored===first||generation!==3||$('articleCopy').disabled)throw Error('Régénération réussie non enregistrée');
     selectEdition(currentEdition(),true,false);
     if(!$('articleRegenerate').disabled||!$('articleRun').disabled||!$('articleCopy').disabled)throw Error('Article de semaine courante activé');
-  }finally{postToWorker=post;drawArchivedRankings=draw;drawNational=national;window.confirm=confirmBefore;}
+  }finally{postToWorker=post;drawArchivedRankings=draw;drawNational=national;window.confirm=confirmBefore;loadWeeklyOriginals=originalLoader;}
   return true;
 };
 """

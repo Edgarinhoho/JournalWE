@@ -550,13 +550,22 @@
     }
   }
   $('archiveRefresh').onclick=checkArchives;
+  function weeklyEditionInfo(week){
+    const thursday=new Date(Date.parse(week+'T00:00:00Z')+3*86400000);
+    const year=thursday.getUTCFullYear();
+    const number=Math.ceil(((+thursday-Date.UTC(year,0,1))/86400000+1)/7);
+    return {year,number};
+  }
+  function weeklyArticleFilename(week){
+    const {year,number}=weeklyEditionInfo(week);
+    return 'JournalWE-S'+String(number).padStart(2,'0')+'-'+year+'.png';
+  }
   function selectEdition(week,clear=true,refresh=true){
     if(editionBusy()||week>currentEdition())return;
     weekInput.value=week;
     $('editionCorrection').hidden=week!=='2026-12-07';
     const start=new Date(week+'T00:00:00Z'),end=new Date(weekShift(week,6)+'T00:00:00Z');
-    const thursday=new Date(+start+3*86400000);
-    const number=Math.ceil(((+thursday-Date.UTC(thursday.getUTCFullYear(),0,1))/86400000+1)/7);
+    const {number}=weeklyEditionInfo(week);
     const fmt=(d,opts)=>d.toLocaleDateString('fr-FR',{timeZone:'UTC',...opts});
     $('weekTitle').textContent='Semaine '+number;
     $('articleTitleText').value='🛡️Bilan hebdo État-Major des armées [Semaine '+String(number).padStart(2,'0')+']';
@@ -1984,7 +1993,7 @@
     const banners=archive.banners.map(entry=>[null,entry.label]);
     const images=archive.banners.map(entry=>entry.url);
     $('articleText').replaceChildren(...weeklyImages(banners,images));
-    imageLinks('articleText',banners,archive.week==='2026-12-07'?null:'JournalWE-'+archive.week+'.png',()=>loadWeeklyOriginals(archive,token));
+    imageLinks('articleText',banners,archive.week==='2026-12-07'?null:weeklyArticleFilename(archive.week),()=>loadWeeklyOriginals(archive,token));
     $('articleText').hidden=false;$('articleCopy').disabled=false;
     setStatus('articleStatus','Article archivé récupéré sans nouvel hébergement. '+archive.status);
   }
@@ -2039,7 +2048,7 @@
         images.push(result.url);publishedBanners.push({label,url:result.url,hash:result.hash});
       }
       setStatus('pyramidStatus',$('pyramidCanvas').hidden?'Archive citoyens indisponible : pyramide non publiée.':'Pyramide issue de l’archive hebdomadaire.');
-      $('articleText').replaceChildren(...weeklyImages(banners,images));imageLinks('articleText',banners,week==='2026-12-07'?null:'JournalWE-'+week+'.png');$('articleText').hidden=false;$('articleCopy').disabled=false;
+      $('articleText').replaceChildren(...weeklyImages(banners,images));imageLinks('articleText',banners,week==='2026-12-07'?null:weeklyArticleFilename(week));$('articleText').hidden=false;$('articleCopy').disabled=false;
       const missing=[];
       if(article.portraitWarning)missing.push(article.portraitWarning);
       if(missingMonthly)missing.push('Top '+weeklySizes(week).top+' — dégâts mensuels manquants pour '+missingMonthly+' combattant(s).');
