@@ -1493,11 +1493,11 @@
       cursor+=width;
       const narrow=detailed&&b.max-b.min<4,champion=detailed&&b.min===70;
       const barWidth=width*(champion ? .50 : narrow ? .68 : .76),size=narrow?13:14;
-      g.fillStyle=champion?'#a78bfa':detailed&&i>=11?highColors[i-11]:colors[i];
+      g.fillStyle=champion?'#a238ff':detailed&&i>=11?highColors[i-11]:colors[i];
       if(h>0){g.beginPath();g.roundRect(x-barWidth/2,bottom-h,barWidth,h,Math.min(3,h/2));g.fill();}
       else g.fillRect(x-barWidth/2,bottom-2,barWidth,2);
       text(b.count,x,Math.max(72,bottom-h-11),narrow?14:16,'#fff','bold','center',width-3);
-      if(champion)text('★ 70',x,306,size,'#a78bfa','bold','center',width-3);
+      if(champion)text('★ 70',x,306,size,'#a238ff','bold','center',width-3);
       else{
         const parts=[[String(b.min),'bold'],['-','normal'],[String(b.max),'bold']];
         const widths=parts.map(([v,weight])=>{g.font=weight+' '+size+'px Arial';return g.measureText(v).width;});
