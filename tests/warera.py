@@ -186,10 +186,11 @@ window.checkLevelHistogram = () => {
   const total=values.reduce((a,b)=>a+b,0);
   const data={total,delta:0,histogram:values.map((count,i)=>({min:i*5+1,max:i*5+5,count,percent:100*count/total,delta:i-6}))};
   const c=$('pyramidCanvas'),calls=[],proto=CanvasRenderingContext2D.prototype,original=proto.fillText;
-  proto.fillText=function(text,x,y,...rest){if(this.canvas===c)calls.push({text:String(text),x,y,font:this.font});return original.call(this,text,x,y,...rest);};
+  proto.fillText=function(text,x,y,...rest){if(this.canvas===c)calls.push({text:String(text),x,y,font:this.font,align:this.textAlign});return original.call(this,text,x,y,...rest);};
   try{
     drawPyramid(data);
     if(c.width!==1920||c.height!==800||c.hidden||c.dataset.layout!=='histogram')throw Error('Histogramme non rendu');
+    if(!calls.some(v=>v.text==='RÉPARTITION DES NIVEAUX'&&v.x===22&&v.y===25&&v.align==='left')||!calls.some(v=>v.text===total+' citoyens français'&&v.x>800&&v.y===25&&v.align==='right'))throw Error('En-tête de répartition mal aligné');
     const labelsOf=()=>calls.filter(v=>v.y===306);
     const checkRange=(labels,i,min,max)=>{
       const [a,d,b]=labels.slice(i*3,i*3+3);
