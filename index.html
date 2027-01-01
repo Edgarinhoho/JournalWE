@@ -1471,10 +1471,10 @@
     const text=(v,x,y,z=15,col='#e1efff',weight='600',align='center',max=900)=>{g.font=weight+' '+z+'px Arial';g.fillStyle=col;g.textAlign=align;g.textBaseline='middle';g.fillText(String(v),x,y,max);};
     const delta=n=>n==null?'—':n>0?'+'+n:n===0?'=':String(n);
     const ink=n=>n>0?'#79f5a7':n<0?'#ff9292':'#a5b4c8';
-    text('RÉPARTITION DES NIVEAUX',22,25,24,'#fff','italic bold','left');
+    text('RÉPARTITION DES NIVEAUX',22,25,24,'#fff','bold','left');
     const total=p.total+' citoyens français',change=delta(p.delta);
     g.font='600 15px Arial';const dw=g.measureText(change).width;
-    text(total,938-dw-10,25,17,'#d7e1ef','600','right');
+    text(total,938-dw-10,25,24,'#d7e1ef','600','right');
     text(change,938,25,15,ink(p.delta),'600','right');
     const movement=p.movements;
     const people=movement?[...movement.arrivals.map(r=>({...r,kind:'arrival',code:r.origin})),...movement.departures.map(r=>({...r,kind:'departure',code:conquestCountryCodes[r.country]})),...movement.inactive.map(r=>({...r,kind:'inactive'}))]:[];
@@ -1524,13 +1524,13 @@
       if(h>0){g.beginPath();g.roundRect(x-barWidth/2,bottom-h,barWidth,h,Math.min(3,h/2));g.fill();}
       else g.fillRect(x-barWidth/2,bottom-2,barWidth,2);
       text(b.count,x,Math.max(72,bottom-h-11),narrow?14:16,'#fff','bold','center',width-3);
-      if(champion)text('★70',x,bottom+12,size,'#a238ff','bold','center',width-3);
+      if(champion)text('★70',x,bottom+11.5,size,'#a238ff','bold','center',width-3);
       else{
         const parts=[[String(b.min),'bold'],['-','normal'],[String(b.max),'bold']];
         const widths=parts.map(([v,weight])=>{g.font=weight+' '+size+'px Arial';return g.measureText(v).width;});
         const totalWidth=widths.reduce((sum,w)=>sum+w,0),ratio=Math.min(1,(width-3)/totalWidth);
         let start=x-totalWidth*ratio/2;
-        parts.forEach(([v,weight],j)=>{const w=widths[j]*ratio;text(v,start+w/2,bottom+12,size,'#e1efff',weight,'center',w);start+=w;});
+        parts.forEach(([v,weight],j)=>{const w=widths[j]*ratio;text(v,start+w/2,bottom+11.5,size,'#e1efff',weight,'center',w);start+=w;});
       }
       text(b.percent.toFixed(1).replace('.',',')+'%',x,bottom+32,size,'#c7d7e9','600','center',width-3);
       text(delta(b.delta),x,bottom+53,size,ink(b.delta),'bold','center',width-3);
