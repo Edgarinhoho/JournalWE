@@ -191,6 +191,7 @@ window.checkLevelHistogram = () => {
     drawPyramid(data);
     if(c.width!==1920||c.height!==800||c.hidden||c.dataset.layout!=='histogram')throw Error('Histogramme non rendu');
     if(!calls.some(v=>v.text==='RÉPARTITION DES NIVEAUX'&&v.x===22&&v.y===25&&v.align==='left'&&v.font.includes('24px')&&!v.font.includes('italic'))||!calls.some(v=>v.text===total+' citoyens français'&&v.x>800&&v.y===25&&v.align==='right'&&v.font.includes('24px')))throw Error('En-tête de répartition mal aligné');
+    if(calls.some(v=>v.text.includes('Évolution des effectifs par rapport à la semaine précédente')))throw Error('Ancienne légende non supprimée');
     const labelsOf=()=>calls.filter(v=>v.y===301.5);
     const checkRange=(labels,i,min,max)=>{
       const [a,d,b]=labels.slice(i*3,i*3+3);
@@ -209,7 +210,8 @@ window.checkLevelHistogram = () => {
     const dashAt=i=>labels[i*3+1].x;
     if(dashAt(13)-dashAt(12)>=dashAt(3)-dashAt(2))throw Error('Tranches supérieures pas assez fines');
     calls.length=0;
-    drawPyramid({total:19,delta:0,histogramDetailed:detailedRanges.map(([min,max],i)=>({min,max,count:1,percent:100/19,delta:0,progressed:i===0?2:0,inactive:i===1?1:0})),movements:{arrivals:[{username:'Arrivant',origin:'si'}],departures:[{username:'Partant',country:'ie'}],inactive:[{username:'Inactif'}],unresolved:0}});
+    drawPyramid({total:19,delta:0,levelStats:{mean:42.34,median:45.5,meanDelta:0.8,medianDelta:-0.5},histogramDetailed:detailedRanges.map(([min,max],i)=>({min,max,count:1,percent:100/19,delta:0,progressed:i===0?2:0,inactive:i===1?1:0})),movements:{arrivals:[{username:'Arrivant',origin:'si'}],departures:[{username:'Partant',country:'ie'}],inactive:[{username:'Inactif'}],unresolved:0}});
+    if(!calls.some(v=>v.text==='NIVEAU MOYEN'&&v.x===22&&v.y===45)||!calls.some(v=>v.text==='42,3'&&v.y===45)||!calls.some(v=>v.text==='+0,8'&&v.y===45)||!calls.some(v=>v.text==='NIVEAU MÉDIAN'&&v.x===22&&v.y===62)||!calls.some(v=>v.text==='45,5'&&v.y===62)||!calls.some(v=>v.text==='-0,5'&&v.y===62))throw Error('Statistiques de niveau ou évolutions incorrectes');
     if(!calls.some(v=>v.text==='★70'&&v.y===291.5)||!calls.some(v=>v.text==='Arrivant'&&v.y<82&&v.x>800)||!calls.some(v=>v.text==='Partant')||!calls.some(v=>v.text==='Inactif')||!calls.some(v=>v.text==='Nouveaux inactifs (7 j)')||!calls.some(v=>v.text==='2'&&v.y===352))throw Error('Mouvements ou position des libellés incorrects');
     const ranges=[[1,9],[10,19],[20,29],[30,39],[40,49],[50,59],[60,69],[70,70]];
     drawPyramid({total:8,delta:null,bands:ranges.map(([min,max])=>({min,max,count:1,percent:12.5,delta:null}))});
