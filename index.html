@@ -255,7 +255,7 @@
     </div>
     <p id="editionCorrection" class="note" hidden style="border-left:3px solid #d5a94e;padding:8px 12px"><strong>Note — Semaine 50 :</strong> les classements des combattants et des UM ont été corrigés manuellement à partir d’un relevé effectué après la clôture hebdomadaire, en raison d’un retard d’actualisation des classements mondiaux. Les images corrigées sont utilisées pour cette édition. Les données statistiques originales restent inchangées ; certaines évolutions de la semaine 51 peuvent donc présenter un léger écart.</p>
     <p><button id="nationalRun">Générer le bandeau</button> <button id="nationalDownload" disabled>Télécharger le PNG</button></p>
-    <p><label>Mot de passe de publication : <input id="publishToken" type="password" autocomplete="off"></label> <button id="rankingPreview">Aperçu des classements</button> <button id="articleRun">Générer l’article hebdomadaire</button> <button type="button" id="articleTitleCopy" style="padding:6px 10px;font-size:12px">Copier le titre</button> <span id="articleTitleStatus" class="note" role="status"></span></p><input id="articleTitleText" type="text" readonly hidden aria-label="Titre de l’article hebdomadaire" style="width:100%;margin-bottom:6px"><p id="articleStatus" role="status" class="note"></p><div id="articleTextLinks" hidden></div><div id="articleText" hidden aria-label="Aperçu de l’article WarEra"></div><p><button id="articleCopy" disabled>Copier l’article complet</button> <span class="note">Syntaxe Tiptap : <code id="articleCopySyntax">![](URL)</code></span></p>
+    <p><label>Mot de passe de publication : <input id="publishToken" type="password" autocomplete="off"></label> <button id="rankingPreview">Aperçu des classements</button> <button id="articleRun">Générer l’article hebdomadaire</button> <button id="articleRegenerate" type="button" title="Reconstruire les visuels de la semaine (les images identiques sont réutilisées)">Régénérer l’article</button> <button type="button" id="articleTitleCopy" style="padding:6px 10px;font-size:12px">Copier le titre</button> <span id="articleTitleStatus" class="note" role="status"></span></p><input id="articleTitleText" type="text" readonly hidden aria-label="Titre de l’article hebdomadaire" style="width:100%;margin-bottom:6px"><p id="articleStatus" role="status" class="note"></p><div id="articleTextLinks" hidden></div><div id="articleText" hidden aria-label="Aperçu de l’article WarEra"></div><p><button id="articleCopy" disabled>Copier l’article complet</button> <span class="note">Syntaxe Tiptap : <code id="articleCopySyntax">![](URL)</code></span></p>
     <p id="nationalStatus" class="note" role="status">En attente.</p>
     <canvas id="nationalCanvas" width="1440" height="600" style="width:100%;height:auto;border-radius:8px" hidden></canvas>
 
@@ -550,7 +550,7 @@
     }
   }
   $('archiveRefresh').onclick=checkArchives;
-  function selectEdition(week,clear=true){
+  function selectEdition(week,clear=true,refresh=true){
     if(editionBusy()||week>currentEdition())return;
     weekInput.value=week;
     $('editionCorrection').hidden=week!=='2026-12-07';
@@ -567,8 +567,8 @@
     $('weekNext').disabled=live;
     $('weekPrev').disabled=week<='2026-11-16';
     $('rankingPreview').disabled=false;
-    $('articleRun').disabled=live;
-    checkArchives();
+    $('articleRun').disabled=live;$('articleRegenerate').disabled=live;
+    if(refresh)checkArchives();
     if(clear){
       for(const id of ['nationalCanvas','territoryCanvas','pyramidCanvas','unitsCanvas','playersCanvas','releveCanvas','correctedUnits','correctedPlayers','articleText'])$(id).hidden=true;
       $('nationalDownload').disabled=true;$('articleCopy').disabled=true;$('articleCopy').textContent='Copier l’article complet';$('articleTextLinks').hidden=true;
@@ -783,10 +783,10 @@
     $('unitNames').replaceChildren(...units.sort((a,b)=>a.name.localeCompare(b.name,'fr')).map(u => nameButton(u.name, u.mu)));
   };
 
-  function lockEdition(id,locked){
+  function lockEdition(id,locked,refresh=true){
     $(id).dataset.editionBusy=locked?'1':'0';
-    for(const key of ['weekPrev','weekNext','weekLatest','weekCurrent','monthlyPreview','monthlyPublish','monthlyCurrent','monthlyMonth','obusPreview'])$(key).disabled=locked;
-    if(!locked)selectEdition(weekInput.value,false);
+    for(const key of ['weekPrev','weekNext','weekLatest','weekCurrent','monthlyPreview','monthlyPublish','monthlyCurrent','monthlyMonth','obusPreview','articleRegenerate'])$(key).disabled=locked;
+    if(!locked)selectEdition(weekInput.value,false,refresh);
   }
   const baseline = {metrics:{weeklyCountryDamages:{value:1620000000,rank:8},countryActivePopulation:{value:221,rank:18},weeklyCountryDamagesPerCitizen:{value:7320000,rank:60}},territory:{coreControlled:11,conquered:1},approximateMetrics:true,assumedCoreControlled:true};
   function compact(n, digits=2) {
@@ -1889,7 +1889,7 @@
     });
   }
 
-  function imageLinks(field,banners,filename){
+  function imageLinks(field,banners,filename,loadOriginals=null){
     const box=$(field+'Links');
     const note=document.createElement('p');
     note.textContent='« Copier la balise » permet de coller directement une image dans le brouillon WarEra. Pour l’ajout manuel, colle une URL à la fois dans « Image URL », puis appuie sur « Add Image ». Si i.ibb.co est refusé, télécharge le PNG et utilise le lien direct fourni par Postimages.';
@@ -1940,33 +1940,70 @@
     const save=document.createElement('button');
     save.type='button';
     save.textContent='Télécharger l’article en un seul PNG';
-    save.onclick=()=>{
-      const out=document.createElement('canvas');
-      out.width=Math.max(...banners.map(([c])=>c.width));
-      const heights=banners.map(([c])=>Math.round(c.height*out.width/c.width));
-      out.height=heights.reduce((a,b)=>a+b,0);
-      const ctx=out.getContext('2d');
-      let y=0;
-      banners.forEach(([c],i)=>{ctx.drawImage(c,0,y,out.width,heights[i]);y+=heights[i];});
-      out.toBlob(blob=>{
-        if(!blob){note.textContent='PNG trop grand pour cet appareil. Utilise les liens individuels.';return;}
+    save.onclick=async()=>{
+      save.disabled=true;
+      let originals=null;
+      try{
+        originals=loadOriginals?await loadOriginals():null;
+        const sources=originals?originals.map((img,i)=>[img,banners[i][1]]):banners;
+        const out=document.createElement('canvas');
+        out.width=Math.max(...sources.map(([c])=>c.width));
+        const heights=sources.map(([c])=>Math.round(c.height*out.width/c.width));
+        out.height=heights.reduce((a,b)=>a+b,0);
+        const ctx=out.getContext('2d');
+        let y=0;
+        sources.forEach(([c],i)=>{ctx.drawImage(c,0,y,out.width,heights[i]);y+=heights[i];});
+        const blob=await new Promise(resolve=>out.toBlob(resolve,'image/png'));
+        if(!blob)throw Error('PNG trop grand pour cet appareil. Utilise les liens individuels.');
         const link=document.createElement('a');
         link.href=URL.createObjectURL(blob);
         link.download=filename;
         link.click();
         setTimeout(()=>URL.revokeObjectURL(link.href),60000);
-      },'image/png');
+      }catch(e){note.textContent='Téléchargement impossible : '+e.message;}
+      finally{originals?.forEach(img=>img.close?.());save.disabled=false;}
     };
     box.append(save);
   }
 
   $('monthlyCopy').addEventListener('click',()=>copyArticle($('monthlyArticleText'),'monthlyStatus'));
   $('monthlyDownload').addEventListener('click',()=>{$('monthlyCanvas').toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='JournalWE-Top70-'+$('monthlyDownload').dataset.month+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');});
-  $('articleRun').addEventListener('click',async()=>{
+  async function loadWeeklyOriginals(archive,token){
+    const originals=[];
+    try{
+      for(const banner of archive.banners){
+        const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'weeklyArticleOriginal',weekStart:archive.week,token,hash:banner.hash})});
+        if(!response.ok)throw Error('Original indisponible : '+banner.label);
+        originals.push(await createImageBitmap(await response.blob()));
+      }
+      return originals;
+    }catch(error){originals.forEach(img=>img.close?.());throw error;}
+  }
+  function showPublishedWeekly(archive,token){
+    const banners=archive.banners.map(entry=>[null,entry.label]);
+    const images=archive.banners.map(entry=>entry.url);
+    $('articleText').replaceChildren(...weeklyImages(banners,images));
+    imageLinks('articleText',banners,archive.week==='2026-12-07'?null:'JournalWE-'+archive.week+'.png',()=>loadWeeklyOriginals(archive,token));
+    $('articleText').hidden=false;$('articleCopy').disabled=false;
+    setStatus('articleStatus','Article archivé récupéré sans nouvel hébergement. '+archive.status);
+  }
+  async function runWeeklyArticle(regenerate=false){
+    if(editionBusy()||weekInput.value===currentEdition())return;
     const button=$('articleRun'),week=weekInput.value,token=$('publishToken').value;
-    lockEdition('articleRun',true);button.disabled=true;$('unitsCanvas').hidden=true;$('playersCanvas').hidden=true;$('releveCanvas').hidden=true;$('nationalRun').disabled=true;$('nationalDownload').disabled=true;$('articleCopy').disabled=true;$('articleCopy').textContent='Copier l’article complet';$('articleTextLinks').hidden=true;$('articleText').hidden=true;
+    if(regenerate&&!confirm('Reconstruire les visuels de cette semaine ? Les images identiques gardent leur lien. L’article archivé ne sera remplacé qu’après une génération réussie.'))return;
+    let refresh=true;
+    lockEdition('articleRun',true);button.disabled=true;$('rankingPreview').disabled=true;
+    for(const id of ['nationalCanvas','territoryCanvas','pyramidCanvas','unitsCanvas','playersCanvas','releveCanvas','correctedUnits','correctedPlayers'])$(id).hidden=true;
+    $('nationalRun').disabled=true;$('nationalDownload').disabled=true;$('articleCopy').disabled=true;$('articleCopy').textContent='Copier l’article complet';$('articleTextLinks').hidden=true;$('articleText').hidden=true;
     try{
       if(!token)throw Error('Saisis le mot de passe de publication.');
+      if(!regenerate){
+        setStatus('articleStatus','Recherche de l’article déjà hébergé…');
+        const result=await postToWorker({action:'weeklyArticleArchive',weekStart:week,token});
+        if(result.article){showPublishedWeekly(result.article,token);refresh=false;return;}
+        if(result.article!==null)throw Error('Réponse de l’archive inattendue. Réessaie sans régénérer.');
+      }
       setStatus('articleStatus','Lecture des archives finales…');
       const article=await postToWorker({action:'articleWeek',weekStart:week});
       const missingMonthly=week==='2026-12-07'?0:article.players.filter(p=>!Number.isFinite(article.monthly?.rows?.[p.user]?.value)).length;
@@ -1980,7 +2017,7 @@
       await drawNational(article.national,archive.previous||(week==='2026-11-23'?baseline:null),new Date(week+'T00:00:00Z'));
       canvas.hidden=false;$('nationalDownload').disabled=false;
       setStatus('nationalStatus','Archive finale du dimanche 23 h 58 UTC. Plaques : gouvernement actuel.');
-      const images=[];
+      const images=[],publishedBanners=[];
       $('pyramidCanvas').hidden=true;
       if(article.citizens?.complete && article.citizens.pyramid)drawPyramid(article.citizens.pyramid);
       const panels=[];
@@ -1996,10 +2033,10 @@
       if(releve.length)banners.push([$('releveCanvas'),'La Relève – Top '+weeklySizes(week).label]);
       banners.push([$('playersCanvas'),'Le temple des combattants']);
       for(const [target,label] of banners){
-        if(week==='2026-12-07' && correctedS50[target.id]){images.push(correctedS50[target.id]);continue;}
+        if(week==='2026-12-07' && correctedS50[target.id]){const url=correctedS50[target.id];images.push(url);publishedBanners.push({label,url,hash:null});continue;}
         setStatus('articleStatus','Hébergement ImgBB : '+label+'…');
         const result=await postToWorker({action:'publishBanner',weekStart:week,token,image:target.toDataURL('image/png').split(',')[1]});
-        images.push(result.url);
+        images.push(result.url);publishedBanners.push({label,url:result.url,hash:result.hash});
       }
       setStatus('pyramidStatus',$('pyramidCanvas').hidden?'Archive citoyens indisponible : pyramide non publiée.':'Pyramide issue de l’archive hebdomadaire.');
       $('articleText').replaceChildren(...weeklyImages(banners,images));imageLinks('articleText',banners,week==='2026-12-07'?null:'JournalWE-'+week+'.png');$('articleText').hidden=false;$('articleCopy').disabled=false;
@@ -2011,9 +2048,17 @@
       if($('pyramidCanvas').hidden)missing.push('Pyramide des niveaux : archive incomplète ou indisponible.');
       if(!releve.length)missing.push('La Relève : '+(article.releveReason||'archive indisponible.'));
       const publishedRows=article.players.concat(article.units,releve);
-      setStatus('articleStatus',(missing.length?'Article incomplet, prêt à copier : '+missing.join(' '):'Article prêt à copier.')+(article.players.concat(releve).some(p=>!p.name&&!p.username)?' Certains pseudonymes sont indisponibles : identifiants abrégés affichés.':'')+(publishedRows.some(p=>!p.league||p.leagueProvisional)?' Certaines ligues sont absentes ou provisoires.':'')+profileWarnings(publishedRows));
-    }catch(e){setStatus('articleStatus',e.message,true);}finally{button.disabled=false;$('nationalRun').disabled=false;lockEdition('articleRun',false);}
-  });
+      const status=(missing.length?'Article incomplet, prêt à copier : '+missing.join(' '):'Article prêt à copier.')+(article.players.concat(releve).some(p=>!p.name&&!p.username)?' Certains pseudonymes sont indisponibles : identifiants abrégés affichés.':'')+(publishedRows.some(p=>!p.league||p.leagueProvisional)?' Certaines ligues sont absentes ou provisoires.':'')+profileWarnings(publishedRows);
+      try{
+        const saved=await postToWorker({action:'weeklyArticleSave',weekStart:week,token,banners:publishedBanners,status,regenerate});
+        if(!saved.article)throw Error('Index non confirmé');
+        if(saved.article.banners.some((b,i)=>b.url!==images[i])||saved.article.banners.length!==images.length)showPublishedWeekly(saved.article,token);
+        else setStatus('articleStatus',status+' Article enregistré pour les prochaines consultations.');
+      }catch(e){setStatus('articleStatus',status+' Enregistrement de l’article impossible : '+e.message,true);}
+    }catch(e){setStatus('articleStatus',e.message,true);}finally{button.disabled=false;$('rankingPreview').disabled=false;$('nationalRun').disabled=false;lockEdition('articleRun',false,refresh);}
+  }
+  $('articleRun').addEventListener('click',()=>runWeeklyArticle(false));
+  $('articleRegenerate').addEventListener('click',()=>runWeeklyArticle(true));
   $('articleTitleCopy').addEventListener('click',async()=>{
     const field=$('articleTitleText');
     try{

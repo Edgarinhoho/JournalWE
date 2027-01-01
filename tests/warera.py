@@ -48,7 +48,7 @@ window.prepareTest = async (monthly, images) => {
     }finally{postToWorker=originalPost;renderMonthlyTop70=originalRender;}
   } else {
 """ + fragment("const banners=[[canvas,'État-major']", "for(const [target,label] of banners)") + """
-""" + fragment("$('articleText').replaceChildren", "const missing=[]") + """
+""" + fragment("$('articleText').replaceChildren(...weeklyImages(banners,images));imageLinks('articleText',banners,week", "const missing=[]") + """
   }
 };
 """
@@ -103,6 +103,63 @@ window.checkMonthlyEvolution = () => {
      !jan.some(c=>c.text.includes('N : nouveau')) ||
      !jan.some(c=>c.text.includes('joueurs naturalisés')))throw Error('Légendes ou absence de comparaison incorrectes');
   if(canvas.width!==1440||canvas.height!==2624)throw Error('Dimensions mensuelles modifiées');
+  return true;
+};
+"""
+fixtures += """
+window.checkWeeklyArchive = async () => {
+  const post=postToWorker, draw=drawArchivedRankings, national=drawNational, confirmBefore=window.confirm;
+  const week='2026-12-21', token='test-token', calls=[];
+  let stored=null, uploads=0, generation=0, fail=false;
+  const banners=['État-major','Les unités militaires','La Relève – Top 9,5','Le temple des combattants'];
+  try{
+    window.confirm=()=>true;
+    $('publishToken').value=token;
+    selectEdition(week,false,false);
+    drawArchivedRankings=async()=>{
+      ++generation;
+      for(const id of ['unitsCanvas','playersCanvas','releveCanvas']){
+        const c=$(id);c.width=800;c.height=200;c.hidden=false;
+      }
+      return [{league:{},name:'Test'}];
+    };
+    drawNational=async()=>{canvas.width=800;canvas.height=200;};
+    postToWorker=async body=>{
+      calls.push(body.action);
+      if(body.action==='archiveStatus')return {week,checks:[{label:'Test',state:'ok'}],preparedAt:'2026-12-28T00:00:00Z'};
+      if(body.weekStart!==week)throw Error('Mauvaise semaine');
+      if(body.action==='weeklyArticleArchive')return {article:stored};
+      if(body.action==='articleWeek')return {players:[],units:[],previousNational:{},national:{},citizens:null};
+      if(body.action==='publishBanner'){
+        ++uploads;
+        if(fail&&uploads%4===2)throw Error('ImgBB en panne');
+        return {url:'https://i.ibb.co/test/image-'+uploads+'.png',hash:String(uploads).padStart(64,'0')};
+      }
+      if(body.action==='weeklyArticleSave'){
+        if(body.banners.length!==4||body.banners.some((b,i)=>b.label!==banners[i]))throw Error('Rubriques incorrectes');
+        if(stored&&!body.regenerate)throw Error('Remplacement non demandé');
+        stored={week,banners:body.banners,status:body.status};
+        return {article:stored};
+      }
+      throw Error('Action inattendue '+body.action);
+    };
+    await runWeeklyArticle(false);
+    if(!stored||generation!==1||uploads!==4||$('articleCopy').disabled)throw Error('Première génération non archivée');
+    const first=stored;
+    calls.length=0;
+    await runWeeklyArticle(false);
+    if(JSON.stringify(calls)!=='["weeklyArticleArchive"]'||generation!==1||uploads!==4||$('articleCopy').disabled||!$('articleStatus').textContent.includes('sans nouvel hébergement'))throw Error('Archive non réutilisée directement');
+    if(JSON.stringify(Array.from($('articleText').querySelectorAll('img'),img=>img.src))!==JSON.stringify(first.banners.map(b=>b.url)))throw Error('Liens historiques modifiés');
+    if(!$('articleTextLinks').querySelector('button[data-warera-tag-copy]')||!$('articleTextLinks').textContent.includes('Télécharger l’article en un seul PNG'))throw Error('Liens et téléchargement absents');
+    fail=true;
+    await runWeeklyArticle(true);
+    if(stored!==first||!$('articleCopy').disabled)throw Error('Une régénération échouée a remplacé l’archive');
+    fail=false;
+    await runWeeklyArticle(true);
+    if(stored===first||generation!==3||$('articleCopy').disabled)throw Error('Régénération réussie non enregistrée');
+    selectEdition(currentEdition(),true,false);
+    if(!$('articleRegenerate').disabled||!$('articleRun').disabled||!$('articleCopy').disabled)throw Error('Article de semaine courante activé');
+  }finally{postToWorker=post;drawArchivedRankings=draw;drawNational=national;window.confirm=confirmBefore;}
   return true;
 };
 """
@@ -212,4 +269,6 @@ with sync_playwright() as pw:
     check(page, "monthlyCopy", "monthlyStatus", MONTH)
     assert page.evaluate("window.checkMonthlyEvolution()")
     print("Évolution mensuelle : rangs, couleurs, archives et légendes OK")
+    assert page.evaluate("window.checkWeeklyArchive()")
+    print("Archive hebdomadaire : première génération, réutilisation et régénération OK")
     browser.close()
