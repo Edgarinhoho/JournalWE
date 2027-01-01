@@ -186,20 +186,27 @@ window.checkLevelHistogram = () => {
   const total=values.reduce((a,b)=>a+b,0);
   const data={total,delta:0,histogram:values.map((count,i)=>({min:i*5+1,max:i*5+5,count,percent:100*count/total,delta:i-6}))};
   const c=$('pyramidCanvas'),calls=[],proto=CanvasRenderingContext2D.prototype,original=proto.fillText;
-  proto.fillText=function(text,x,y,...rest){if(this.canvas===c)calls.push({text:String(text),x,y});return original.call(this,text,x,y,...rest);};
+  proto.fillText=function(text,x,y,...rest){if(this.canvas===c)calls.push({text:String(text),x,y,font:this.font});return original.call(this,text,x,y,...rest);};
   try{
     drawPyramid(data);
     if(c.width!==1920||c.height!==800||c.hidden||c.dataset.layout!=='histogram')throw Error('Histogramme non rendu');
+    const labelsOf=()=>calls.filter(v=>v.y===306);
+    const checkRange=(labels,i,min,max)=>{
+      const [a,d,b]=labels.slice(i*3,i*3+3);
+      if(!a||!d||!b||a.text!==String(min)||d.text!=='-'||b.text!==String(max)||!a.font.includes('bold')||d.font.includes('bold')||!b.font.includes('bold')||!(a.x<d.x&&d.x<b.x))throw Error('Tranche ou graisse du tiret incorrecte');
+    };
     for(let i=0;i<14;i++){
-      if(!calls.some(v=>v.text===(i*5+1)+'-'+(i*5+5)&&v.y===306))throw Error('Tranche manquante');
+      checkRange(labelsOf(),i,i*5+1,i*5+5);
       if(!calls.some(v=>v.text===(100*values[i]/total).toFixed(1).replace('.',',')+'%'&&v.y===328))throw Error('Pourcentage manquant');
     }
     const detailedRanges=[...Array.from({length:11},(_,i)=>[i*5+1,i*5+5]),...Array.from({length:7},(_,i)=>[56+i*2,57+i*2]),[70,70]];
     calls.length=0;
     drawPyramid({total:19,delta:0,histogramDetailed:detailedRanges.map(([min,max])=>({min,max,count:1,percent:100/19,delta:0}))});
-    const labels=calls.filter(v=>v.y===306);
-    if(labels.length!==19||labels.some((v,i)=>v.text!==(i===18?'★ 70':detailedRanges[i].join('-'))))throw Error('Tranches fines incorrectes');
-    if(labels[13].x-labels[12].x>=labels[3].x-labels[2].x)throw Error('Tranches supérieures pas assez fines');
+    const labels=labelsOf();
+    if(labels.length!==55||labels.at(-1).text!=='★ 70')throw Error('Tranches fines incorrectes');
+    for(let i=0;i<18;i++)checkRange(labels,i,...detailedRanges[i]);
+    const dashAt=i=>labels[i*3+1].x;
+    if(dashAt(13)-dashAt(12)>=dashAt(3)-dashAt(2))throw Error('Tranches supérieures pas assez fines');
     const ranges=[[1,9],[10,19],[20,29],[30,39],[40,49],[50,59],[60,69],[70,70]];
     drawPyramid({total:8,delta:null,bands:ranges.map(([min,max])=>({min,max,count:1,percent:12.5,delta:null}))});
     if(c.width!==1440||c.height!==1200||c.dataset.layout!=='legacy')throw Error('Ancienne pyramide incompatible');
