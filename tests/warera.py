@@ -194,9 +194,9 @@ window.checkLevelHistogram = () => {
     if(!calls.some(v=>v.text==='RÉPARTITION DES NIVEAUX'&&v.x===22&&v.y===25&&v.align==='left'&&v.font.includes('24px')&&!v.font.includes('italic'))||!calls.some(v=>v.text===total+' citoyens français'&&v.x>800&&v.y===25&&v.align==='right'&&v.font.includes('24px')))throw Error('En-tête de répartition mal aligné');
     if(calls.some(v=>v.text.includes('Évolution des effectifs par rapport à la semaine précédente')))throw Error('Ancienne légende non supprimée');
     const labelsOf=()=>calls.filter(v=>v.y===301.5);
-    const checkRange=(labels,i,min,max)=>{
+    const checkRange=(labels,i,min,max,separator='-')=>{
       const [a,d,b]=labels.slice(i*3,i*3+3);
-      if(!a||!d||!b||a.text!==String(min)||d.text!=='-'||b.text!==String(max)||!a.font.includes('bold')||d.font.includes('bold')||!b.font.includes('bold')||!(a.x<d.x&&d.x<b.x))throw Error('Tranche ou graisse du tiret incorrecte');
+      if(!a||!d||!b||a.text!==String(min)||d.text!==separator||b.text!==String(max)||!a.font.includes('bold')||d.font.includes('bold')||!b.font.includes('bold')||!(a.x<d.x&&d.x<b.x))throw Error('Tranche ou graisse du tiret incorrecte');
     };
     for(let i=0;i<14;i++){
       checkRange(labelsOf(),i,i*5+1,i*5+5);
@@ -233,7 +233,9 @@ window.checkLevelHistogram = () => {
     drawPyramid({total:21,delta:0,histogramDetailed:expandedRanges.map(([min,max])=>({min,max,count:1,percent:100/21,delta:0})),previewMovements:true});
     const expandedLabels=calls.filter(v=>v.y===291.5);
     if(expandedLabels.length!==59||expandedLabels.at(-2).text!=='69'||expandedLabels.at(-1).text!=='★70')throw Error('Nouvelles tranches fines ou niveaux 69 et 70 incorrects');
-    for(let i=0;i<19;i++)checkRange(expandedLabels,i,...expandedRanges[i]);
+    const narrowSeparator=expandedLabels[31].text;
+    if(!['-','·'].includes(narrowSeparator))throw Error('Séparateur de tranche invalide');
+    for(let i=0;i<19;i++)checkRange(expandedLabels,i,...expandedRanges[i],i<10?'-':narrowSeparator);
     if(calls.filter(v=>v.y===346&&v.text==='—').length!==42)throw Error('Mouvements des 21 tranches incorrects');
     const percentages=calls.filter(v=>v.y===310);
     if(percentages.length!==42)throw Error('Pourcentages des 21 tranches incomplets');
