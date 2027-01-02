@@ -40,16 +40,16 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
     const movement=p.movements,showMovements=!!movement||p.previewMovements===true;
     const people=movement?[...movement.arrivals.map(r=>({...r,kind:'arrival',code:r.origin})),...movement.departures.map(r=>({...r,kind:'departure',code:conquestCountryCodes[r.country]})),...movement.inactive.map(r=>({...r,kind:'inactive'}))]:[];
     const peopleShown=people.slice(0,12),nameRows=Math.min(6,peopleShown.length);
-    function pictogram(kind,x,y,r){
-      g.fillStyle=kind==='arrival'?'#22965b':kind==='departure'?'#d63240':'#783ab5';
+    function pictogram(kind,x,y,r,muted=false){
+      g.fillStyle=muted?'#536174':kind==='arrival'?'#22965b':kind==='departure'?'#d63240':'#783ab5';
       g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
-      g.strokeStyle='#fff';g.lineWidth=r*.32;g.lineCap='round';g.lineJoin='round';g.beginPath();
+      g.strokeStyle=muted?'#a5b4c8':'#fff';g.lineWidth=r*.32;g.lineCap='round';g.lineJoin='round';g.beginPath();
       if(kind==='inactive'){g.moveTo(x-r*.42,y-r*.42);g.lineTo(x+r*.42,y+r*.42);g.moveTo(x+r*.42,y-r*.42);g.lineTo(x-r*.42,y+r*.42);}
       else{const d=kind==='arrival'?1:-1;g.moveTo(x-d*r*.54,y);g.lineTo(x+d*r*.54,y);g.moveTo(x+d*r*.13,y-r*.38);g.lineTo(x+d*r*.54,y);g.lineTo(x+d*r*.13,y+r*.38);}
       g.stroke();
     }
-    function progression(x,y,r){
-      g.beginPath();g.strokeStyle='#76cfff';g.lineWidth=1.6;g.moveTo(x-r,y+r);g.lineTo(x+r,y-r);g.moveTo(x-r*.15,y-r);g.lineTo(x+r,y-r);g.lineTo(x+r,y+r*.15);g.stroke();
+    function progression(x,y,r,muted=false){
+      g.beginPath();g.strokeStyle=muted?'#73859a':'#76cfff';g.lineWidth=1.6;g.moveTo(x-r,y+r);g.lineTo(x+r,y-r);g.moveTo(x-r*.15,y-r);g.lineTo(x+r,y-r);g.lineTo(x+r,y+r*.15);g.stroke();
     }
     const movementOverlay=[];
     for(let i=0;i<peopleShown.length;i++){
@@ -120,7 +120,11 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
         text('%',x+first/2,bottom+30,symbolSize,'#c7d7e9','600','center',second);
       }else text(percent+'%',x,bottom+30,size-1,'#c7d7e9','600','center',width-3);
       text(delta(b.delta),x,bottom+49,size,ink(b.delta),'bold','center',width-3);
-      if(showMovements){const y=bottom+66;progression(x-width*.25,y,3);text(movement?(b.progressed??'—'):'—',x-width*.09,y,10,'#76cfff','bold','center',width*.30);pictogram('inactive',x+width*.12,y,5);text(movement?(b.inactive??'—'):'—',x+width*.34,y,10,'#dfbaff','bold','center',width*.27);}
+      if(showMovements){
+        const y=bottom+66,progressed=movement?(b.progressed??'—'):'—',inactive=movement?(b.inactive??'—'):'—';
+        progression(x-width*.25,y,3,progressed===0);text(progressed,x-width*.09,y,10,progressed===0?'#8999ab':'#76cfff','bold','center',width*.30);
+        pictogram('inactive',x+width*.12,y,5,inactive===0);text(inactive,x+width*.34,y,10,inactive===0?'#8999ab':'#dfbaff','bold','center',width*.27);
+      }
     });
     // Paint the movement list above the grid and bars. A dark halo keeps the text legible on a grid line.
     g.save();g.shadowColor='#03101c';g.shadowBlur=4;
