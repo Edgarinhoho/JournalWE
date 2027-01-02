@@ -106,10 +106,10 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
       else{
         const separator=expanded&&b.min>=51?'·':'-';
         const parts=[[String(b.min),'bold'],[separator,'normal'],[String(b.max),'bold']];
-        const widths=parts.map(([v,weight])=>{g.font=weight+' '+size+'px Arial';return v==='·'?2.5:g.measureText(v).width;});
+        const widths=parts.map(([v,weight])=>{g.font=weight+' '+size+'px Arial';return v==='·'?3:g.measureText(v).width;});
         const totalWidth=widths.reduce((sum,w)=>sum+w,0),ratio=Math.min(1,(width-3)/totalWidth);
         let start=x-totalWidth*ratio/2;
-        parts.forEach(([v,weight],j)=>{const w=widths[j]*ratio;text(v,start+w/2,bottom+11.5,size,'#e1efff',weight,'center',w);start+=w;});
+        parts.forEach(([v,weight],j)=>{const w=widths[j]*ratio;text(v,start+w/2,bottom+11.5,v==='·'?size+1:size,'#e1efff',weight,'center',w);start+=w;});
       }
       const percent=b.percent.toFixed(1).replace('.',',');
       if(expanded){
