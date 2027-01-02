@@ -219,6 +219,9 @@ window.checkLevelHistogram = () => {
     if(!calls.some(v=>v.text==='80'&&v.y<=75))throw Error('Histogramme trop bas dans la zone libre');
     calls.length=0;drawPyramid(tallAt(0));
     if(!calls.some(v=>v.text==='80'&&v.y>=78))throw Error('Barre ou effectif en conflit avec les statistiques');
+    calls.length=0;
+    drawPyramid({...tallAt(9),previewMovements:true});
+    if(calls.filter(v=>v.y===352&&v.text==='—').length!==38||calls.filter(v=>v.y===352&&v.text!=='—').length!==0||!calls.some(v=>v.text==='★70'&&v.y===291.5)||!calls.some(v=>v.text==='Passage à la tranche supérieure')||!calls.some(v=>v.text==='Nouveaux inactifs (7 j)')||!calls.some(v=>v.text==='Arrivée')||!calls.some(v=>v.text==='Départ'))throw Error('Aperçu incomplet ou chiffres de mouvements fictifs');
     const ranges=[[1,9],[10,19],[20,29],[30,39],[40,49],[50,59],[60,69],[70,70]];
     drawPyramid({total:8,delta:null,bands:ranges.map(([min,max])=>({min,max,count:1,percent:12.5,delta:null}))});
     if(c.width!==1440||c.height!==1200||c.dataset.layout!=='legacy')throw Error('Ancienne pyramide incompatible');
