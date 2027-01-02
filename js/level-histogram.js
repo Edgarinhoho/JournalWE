@@ -106,7 +106,16 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
         let start=x-totalWidth*ratio/2;
         parts.forEach(([v,weight],j)=>{const w=widths[j]*ratio;text(v,start+w/2,bottom+11.5,size,'#e1efff',weight,'center',w);start+=w;});
       }
-      text(b.percent.toFixed(1).replace('.',',')+'%',x,bottom+30,size-1,'#c7d7e9','600','center',width-3);
+      const percent=b.percent.toFixed(1).replace('.',',');
+      if(expanded){
+        const numberSize=size-1,symbolSize=numberSize-1; // 2 px smaller on the 2× PNG
+        g.font='600 '+numberSize+'px Arial';const numberWidth=g.measureText(percent).width;
+        g.font='600 '+symbolSize+'px Arial';const symbolWidth=g.measureText('%').width;
+        const ratio=Math.min(1,(width-3)/(numberWidth+symbolWidth));
+        const first=numberWidth*ratio,second=symbolWidth*ratio;
+        text(percent,x-second/2,bottom+30,numberSize,'#c7d7e9','600','center',first);
+        text('%',x+first/2,bottom+30,symbolSize,'#c7d7e9','600','center',second);
+      }else text(percent+'%',x,bottom+30,size-1,'#c7d7e9','600','center',width-3);
       text(delta(b.delta),x,bottom+49,size,ink(b.delta),'bold','center',width-3);
       if(showMovements){const y=bottom+66;progression(x-width*.25,y,3);text(movement?(b.progressed??'—'):'—',x-width*.09,y,10,'#76cfff','bold','center',width*.30);pictogram('inactive',x+width*.12,y,5);text(movement?(b.inactive??'—'):'—',x+width*.34,y,10,'#dfbaff','bold','center',width*.27);}
     });
