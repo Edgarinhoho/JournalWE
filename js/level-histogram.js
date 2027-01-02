@@ -288,13 +288,13 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
     if(showMovements){
       const legend=[['progress','Passage à la tranche supérieure'],['inactive','Devenu inactif (7j)'],['arrival','Naturalisation'],['departure','Départ']];
       const gap=10,iconSpace=16;
-      g.font='600 11px Arial';
+      g.font='normal 11px Arial';
       const widths=legend.map(([,label])=>g.measureText(label).width+iconSpace);
       const start=938-widths.reduce((sum,w)=>sum+w,0)-gap*(legend.length-1);
       let lx=start;
       legend.forEach(([kind,label],i)=>{
         if(kind==='progress')progression(lx+6,374,4);else pictogram(kind,lx+6,374,6);
-        text(label,lx+iconSpace,374,11,'#c7d7e9','600','left');
+        text(label,lx+iconSpace,374,11,'#c7d7e9','normal','left');
         lx+=widths[i]+gap;
       });
       if(movement?.unresolved)text(movement.unresolved+' disparition(s) non expliquée(s)',22,374,10,'#a5b4c8','600','left',Math.max(1,start-34));
