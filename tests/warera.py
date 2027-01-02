@@ -182,12 +182,12 @@ window.checkWeeklyArchive = async () => {
 };
 """
 fixtures += """
-window.checkLevelHistogram = () => {
+window.checkLevelHistogram = async () => {
   const values = Array.from({length:14},(_,i)=>i);
   const total=values.reduce((a,b)=>a+b,0);
   const data={total,delta:0,histogram:values.map((count,i)=>({min:i*5+1,max:i*5+5,count,percent:100*count/total,delta:i-6}))};
   const c=$('pyramidCanvas'),calls=[],proto=CanvasRenderingContext2D.prototype,original=proto.fillText;
-  proto.fillText=function(text,x,y,...rest){if(this.canvas===c)calls.push({text:String(text),x,y,font:this.font,align:this.textAlign});return original.call(this,text,x,y,...rest);};
+  proto.fillText=function(text,x,y,...rest){if(this.canvas===c)calls.push({text:String(text),x,y,font:this.font,align:this.textAlign,color:this.fillStyle});return original.call(this,text,x,y,...rest);};
   try{
     drawPyramid(data);
     if(c.width!==1920||c.height!==800||c.hidden||c.dataset.layout!=='histogram')throw Error('Histogramme non rendu');
@@ -230,7 +230,10 @@ window.checkLevelHistogram = () => {
     if(calls.filter(v=>v.y===346&&v.text==='—').length!==38||calls.filter(v=>v.y===346&&v.text!=='—').length!==0||!calls.some(v=>v.text==='★70'&&v.y===291.5)||!calls.some(v=>v.text==='Passage à la tranche supérieure')||!calls.some(v=>v.text==='Devenu inactif (7j)')||!calls.some(v=>v.text==='Naturalisation')||!calls.some(v=>v.text==='Départ'))throw Error('Aperçu incomplet ou chiffres de mouvements fictifs');
     const expandedRanges=[...Array.from({length:10},(_,i)=>[i*5+1,i*5+5]),...Array.from({length:9},(_,i)=>[51+i*2,52+i*2]),[69,69],[70,70]];
     calls.length=0;
-    drawPyramid({total:21,delta:0,histogramDetailed:expandedRanges.map(([min,max])=>({min,max,count:1,percent:100/21,delta:0})),previewMovements:true});
+    await drawPyramidWithMovements({total:21,delta:0,levelStats:{mean:40.3,median:48,meanDelta:0.1,medianDelta:-1},histogramDetailed:expandedRanges.map(([min,max])=>({min,max,count:1,percent:100/21,delta:0})),previewMovements:true});
+    const title=calls.find(v=>v.text==='RÉPARTITION DES NIVEAUX'),mean=calls.find(v=>v.text==='NIVEAU MOYEN'),median=calls.find(v=>v.text==='NIVEAU MÉDIAN');
+    if(!title?.font.includes('JournalWE Header')||!title.font.includes('italic')||!mean||!median||mean.y!==median.y||median.x<=mean.x||!calls.some(v=>v.text==='21'&&v.y===23&&v.color==='#70d6ff'))throw Error('En-tête stylisé incorrect');
+    if([...document.fonts].filter(f=>f.family.includes('JournalWE Header')&&f.status==='loaded').length!==2)throw Error('Police JournalWE non chargée');
     const expandedLabels=calls.filter(v=>v.y===291.5);
     if(expandedLabels.length!==59||expandedLabels.at(-2).text!=='69'||expandedLabels.at(-1).text!=='★70')throw Error('Nouvelles tranches fines ou niveaux 69 et 70 incorrects');
     for(let i=0;i<19;i++)checkRange(expandedLabels,i,...expandedRanges[i],i<10?'-':'·');
