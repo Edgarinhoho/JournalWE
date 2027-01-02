@@ -220,6 +220,11 @@ window.checkLevelHistogram = () => {
     if(!calls.some(v=>v.text==='80'&&v.y<=75))throw Error('Histogramme trop bas dans la zone libre');
     calls.length=0;drawPyramid(tallAt(0));
     if(!calls.some(v=>v.text==='80'&&v.y>=78))throw Error('Barre ou effectif en conflit avec les statistiques');
+    const overlayMoves={arrivals:[{username:'Arrivant',origin:'si'}],departures:[{username:'Partant A',country:'ie'},{username:'Partant B',country:'ie'}],inactive:[{username:'Inactif'}],unresolved:0};
+    calls.length=0;drawPyramid({...tallAt(9),movements:overlayMoves});
+    if(!calls.some(v=>v.text==='80'&&v.y<=75)||calls.findIndex(v=>v.text==='Inactif')<=calls.findIndex(v=>v.text==='80'))throw Error('La liste des mouvements abaisse les barres hors de sa zone ou reste sous le graphique');
+    calls.length=0;drawPyramid({...tallAt(18),movements:overlayMoves});
+    if(!calls.some(v=>v.text==='80'&&v.y>=102))throw Error('Une barre haute masque les mouvements');
     calls.length=0;
     drawPyramid({...tallAt(9),previewMovements:true});
     if(calls.filter(v=>v.y===346&&v.text==='—').length!==38||calls.filter(v=>v.y===346&&v.text!=='—').length!==0||!calls.some(v=>v.text==='★70'&&v.y===291.5)||!calls.some(v=>v.text==='Passage à la tranche supérieure')||!calls.some(v=>v.text==='Devenu inactif (7j)')||!calls.some(v=>v.text==='Naturalisation')||!calls.some(v=>v.text==='Départ'))throw Error('Aperçu incomplet ou chiffres de mouvements fictifs');
