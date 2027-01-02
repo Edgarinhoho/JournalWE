@@ -151,7 +151,7 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
       const change=delta(p.delta),deltaWidth=headerText(change,938,24,16,ink(p.delta),'right');
       const right=938-deltaWidth-10;
       const labelWidth=headerText('CITOYENS FRANÇAIS',right,25,19,'#b9d1e4','right');
-      headerText(p.total,right-labelWidth-10,23,34,'#70d6ff','right');
+      headerText(p.total,right-labelWidth-10,23,33,'#70d6ff','right');
       if(showStats){
         const format=(n,decimals)=>n.toFixed(decimals).replace('.',',');
         const metric=(x,label,value,variation,decimals)=>{
