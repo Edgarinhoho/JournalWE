@@ -1685,6 +1685,34 @@
     throw Error(rows.length+' combattants admissibles sur '+target+' requis.');
   }
 
+  // Fetch UM leagues first, in small batches, before avatar and player requests.
+  async function loadUnitLeagues(units,end){
+    function accept(u,d){
+      const rank=d?.me?.rank,division=d?.me?.division;
+      if(Date.parse(d?.weekEndsAt)!==Date.parse(end)||!Number.isInteger(rank)||rank<1||!Number.isInteger(division)||division<0||division>15)return;
+      u.league={division,rank};
+    }
+    const base='https://api2.warera.io/trpc/';
+    for(let i=0;i<units.length;i+=5){
+      const group=units.slice(i,i+5);
+      try{
+        const input=Object.fromEntries(group.map((u,j)=>[j,{muId:u.mu}]));
+        const r=await fetch(base+group.map(()=>'muLeague.getMuLeague').join(',')+'?batch=1&input='+encodeURIComponent(JSON.stringify(input)),{signal:AbortSignal.timeout(10000),cache:'no-store'});
+        if(!r.ok)throw Error('HTTP '+r.status);
+        const results=await r.json();
+        if(!Array.isArray(results)||results.length!==group.length)throw Error('Lot incomplet');
+        group.forEach((u,j)=>accept(u,extractApiData(results[j])));
+      }catch(e){console.warn('Lot de ligues UM indisponible',e);}
+      await Promise.all(group.filter(u=>!u.league).map(async u=>{
+        try{
+          const r=await fetch(base+'muLeague.getMuLeague?input='+encodeURIComponent(JSON.stringify({muId:u.mu})),{signal:AbortSignal.timeout(10000),cache:'no-store'});
+          if(!r.ok)throw Error('HTTP '+r.status);
+          accept(u,extractApiData(await r.json()));
+        }catch(e){console.warn('Ligue UM indisponible',u.mu,e);}
+      }));
+    }
+  }
+
   $('rankingPreview').addEventListener('click',async()=>{
     const buttons=['rankingPreview','nationalRun','run','runMu'];
     if(buttons.some(id=>$(id).disabled))return;
@@ -1704,6 +1732,8 @@
       await runPlayers(); await runMilitaryUnits();
       if($('status').classList.contains('error')||$('muStatus').classList.contains('error')||latestRows.length!==PLAYER_TARGET||latestMuRows.length!==MU_TARGET)throw Error('Classements incomplets : '+$('status').textContent+' / '+$('muStatus').textContent);
       const players=latestRows.map(p=>({...p})), units=latestMuRows.map(p=>({...p}));
+      const leagueEnd=getCurrentWeekRange().end.toISOString();
+      await loadUnitLeagues(units,leagueEnd);
       let releve=[],releveError='';
       for(let attempt=0;attempt<2;attempt++)try{
         if(attempt)await new Promise(resolve=>setTimeout(resolve,1500));
@@ -1728,7 +1758,7 @@
       await resolvePlayerMuLogos(players,units);
       await resolvePlayerMuLogos(releve,units);
       await prepareHeaderArt();
-      const jobs=[...releve.map(p=>[p,false]),...players.map(p=>[p,false]),...units.map(p=>[p,true])];
+      const jobs=[...releve.map(p=>[p,false]),...players.map(p=>[p,false]),...units.filter(p=>!p.league).map(p=>[p,true])];
       for(let i=0;i<jobs.length;i+=5)await Promise.all(jobs.slice(i,i+5).map(async ([p,u])=>{
         try{const proc=u?'muLeague.getMuLeague':'league.getUserLeague';const input=u?{muId:p.mu}:{userId:p.user};
           const r=await fetch('https://api2.warera.io/trpc/'+proc+'?input='+encodeURIComponent(JSON.stringify(input)),{signal:AbortSignal.timeout(10000)});
@@ -1745,7 +1775,7 @@
       drawRanking($('unitsCanvas'),units,history.previousUnits||[],true,date);
       if(releve.length)drawRanking($('releveCanvas'),releve,history.previousPlayers||[],false,date,null,true);
       drawRanking($('playersCanvas'),players,history.previousPlayers||[],false,date,history.monthly);
-      setStatus('articleStatus','Aperçu provisoire — aucune publication ni archive modifiée.'+(releveError?' La Relève indisponible — '+releveError:'')+(historyError?' Historique indisponible.':(!history.previousPlayers?.length?' Historique joueurs absent.':'')+(!history.previousUnits?.length?' Historique UM absent.':'')+(history.approximateMetrics?' Écarts UM approximatifs (semaine 47).':''))+(jobs.some(([p])=>!p.league)?' Certaines ligues sont indisponibles.':'')+profileWarnings(players.concat(units)),!!releveError);
+      setStatus('articleStatus','Aperçu provisoire — aucune publication ni archive modifiée.'+(releveError?' La Relève indisponible — '+releveError:'')+(historyError?' Historique indisponible.':(!history.previousPlayers?.length?' Historique joueurs absent.':'')+(!history.previousUnits?.length?' Historique UM absent.':'')+(history.approximateMetrics?' Écarts UM approximatifs (semaine 47).':''))+(units.some(p=>!p.league)?' Ligues UM : '+units.filter(p=>p.league).length+'/'+units.length+'.':'')+(players.concat(releve).some(p=>!p.league)?' Certaines ligues individuelles sont indisponibles.':'')+profileWarnings(players.concat(units)),!!releveError);
     }catch(e){setStatus('articleStatus',e.message,true);}finally{$('rankingPreview').disabled=false;$('articleRun').disabled=false;$('nationalRun').disabled=false;lockEdition('rankingPreview',false);}
   });
 
