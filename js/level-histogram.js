@@ -51,27 +51,30 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
     function progression(x,y,r){
       g.beginPath();g.strokeStyle='#76cfff';g.lineWidth=1.6;g.moveTo(x-r,y+r);g.lineTo(x+r,y-r);g.moveTo(x-r*.15,y-r);g.lineTo(x+r,y-r);g.lineTo(x+r,y+r*.15);g.stroke();
     }
+    const movementOverlay=[];
     for(let i=0;i<peopleShown.length;i++){
       const row=peopleShown[i],col=Math.floor(i/6),y=44+(i%6)*14,right=938-col*230;
       const flag=row.kind!=='inactive',label=String(row.username||'');
       g.font='600 12px Arial';const tw=Math.min(190,g.measureText(label).width),flagRoom=flag?24:0;
       headerZones.push({left:right-flagRoom-tw-16,right,y});
-      pictogram(row.kind,right-flagRoom-tw-10,y,6);
-      text(label,right-flagRoom,y,12,'#e1efff','600','right',190);
-      if(flag){
-        const bitmap=p.movementFlags?.[row.code];
-        if(bitmap)g.drawImage(bitmap,right-18,y-5,18,10);
-        else text(row.code?.toUpperCase()||'?',right,y,10,'#c7d7e9','600','right',20);
-      }
+      movementOverlay.push(()=>{
+        pictogram(row.kind,right-flagRoom-tw-10,y,6);
+        text(label,right-flagRoom,y,12,'#e1efff','600','right',190);
+        if(flag){
+          const bitmap=p.movementFlags?.[row.code];
+          if(bitmap)g.drawImage(bitmap,right-18,y-5,18,10);
+          else text(row.code?.toUpperCase()||'?',right,y,10,'#c7d7e9','600','right',20);
+        }
+      });
     }
-    if(people.length>12){const label='+'+(people.length-12)+' mouvements',y=44+nameRows*14;text(label,938,y,11,'#c7d7e9','600','right');g.font='600 11px Arial';headerZones.push({left:938-g.measureText(label).width,right:938,y});}
+    if(people.length>12){const label='+'+(people.length-12)+' mouvements',y=44+nameRows*14;movementOverlay.push(()=>text(label,938,y,11,'#c7d7e9','600','right'));g.font='600 11px Arial';headerZones.push({left:938-g.measureText(label).width,right:938,y});}
     const max=Math.max(1,...bands.map(b=>b.count)),raw=max/4;
     const power=10**Math.floor(Math.log10(raw)),step=Math.max(1,Math.ceil([1,2,2.5,5,10].find(v=>v*power>=raw)*power));
     const upper=Math.ceil(max/step)*step, left=22,right=938,bottom=showMovements?280:290;
     const weights=bands.map(b=>!detailed?1:b.min===70?0.92:b.max-b.min===4?1.25:0.9);
     const scale=(right-left)/weights.reduce((sum,w)=>sum+w,0);
-    // Keep the grid below header text, but reserve extra height only where a bar label would actually overlap it.
-    let top=Math.max(74,...headerZones.map(zone=>zone.y+9)),edge=left;
+    // The grid can pass behind the movements; only a genuine bar/text collision lowers the bar height.
+    let top=74,edge=left;
     bands.forEach((b,i)=>{
       const w=weights[i]*scale,fraction=b.count/upper;
       if(fraction>0)for(const zone of headerZones){
@@ -119,6 +122,9 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
       text(delta(b.delta),x,bottom+49,size,ink(b.delta),'bold','center',width-3);
       if(showMovements){const y=bottom+66;progression(x-width*.25,y,3);text(movement?(b.progressed??'—'):'—',x-width*.09,y,10,'#76cfff','bold','center',width*.30);pictogram('inactive',x+width*.12,y,5);text(movement?(b.inactive??'—'):'—',x+width*.34,y,10,'#dfbaff','bold','center',width*.27);}
     });
+    // Paint the movement list above the grid and bars. A dark halo keeps the text legible on a grid line.
+    g.save();g.shadowColor='#03101c';g.shadowBlur=4;
+    movementOverlay.forEach(draw=>draw());g.restore();
     if(showMovements){
       progression(30,376,4);text('Passage à la tranche supérieure',40,376,11,'#c7d7e9','600','left');
       pictogram('inactive',259,376,6);text('Devenu inactif (7j)',270,376,11,'#c7d7e9','600','left');
