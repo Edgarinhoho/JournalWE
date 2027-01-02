@@ -1,6 +1,7 @@
 """Contrôle du bandeau État-major (pourcentages, couleurs, alignement)."""
 import os
 from pathlib import Path
+from local_site import serve_local_site
 from playwright.sync_api import sync_playwright
 
 SOURCE = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
@@ -29,8 +30,7 @@ with sync_playwright() as pw:
         return original.call(this,t,x,y,...rest);
       };
     })();""")
-    page.route("**/*", lambda route: route.fulfill(content_type="text/html", body=html)
-               if route.request.url == "https://localhost/" else route.abort())
+    page.route("**/*", lambda route: serve_local_site(route, html))
     page.goto("https://localhost/", wait_until="domcontentloaded")
     def deltas(current, prior):
         page.evaluate("async ([current,prior])=>{window.nationalText=[];await window.drawNationalFixture(current,prior)}",[current,prior])
