@@ -1519,7 +1519,9 @@
         colors.forEach((key,j)=>square(x+j*20,center,citizenProfileColors[key]));
       }
       text(row.count,835,y,29,'#c5d8e6','600','right');
-      text(profileNumber(row.percent)+'%',988,y,29,sum?(row.key==='fighters'?'#f4ae75':'#78a7f4'):'#e1efff','700','right');
+      const percentColor=sum?(row.key==='fighters'?'#f4ae75':'#78a7f4'):'#e1efff';
+      const percentSymbolWidth=text('%',988,y,26,percentColor,'700','right');
+      text(profileNumber(row.percent),988-percentSymbolWidth,y,29,percentColor,'700','right');
       text(profileNumber(row.meanLevel),1142,y,29,'#a6d6ef','600','right');
       const incoming=profileMovementCount(row.incoming),outgoing=profileMovementCount(row.outgoing);
       if(p.baselineAvailable&&incoming!==null&&outgoing!==null){
