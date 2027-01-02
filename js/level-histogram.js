@@ -109,7 +109,7 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
     });
     if(showMovements){
       progression(30,376,4);text('Passage à la tranche supérieure',40,376,11,'#c7d7e9','600','left');
-      pictogram('inactive',259,376,6);text('Nouveaux inactifs (7 j)',270,376,11,'#c7d7e9','600','left');
+      pictogram('inactive',259,376,6);text('Devenu inactif (7 j)',270,376,11,'#c7d7e9','600','left');
       pictogram('arrival',425,376,6);text('Arrivée',436,376,11,'#c7d7e9','600','left');
       pictogram('departure',500,376,6);text('Départ',511,376,11,'#c7d7e9','600','left');
       if(movement?.unresolved)text(movement.unresolved+' disparition(s) non expliquée(s)',938,376,10,'#a5b4c8','600','right',345);
