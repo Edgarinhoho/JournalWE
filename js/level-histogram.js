@@ -130,11 +130,18 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
     g.save();g.shadowColor='#03101c';g.shadowBlur=4;
     movementOverlay.forEach(draw=>draw());g.restore();
     if(showMovements){
-      progression(30,376,4);text('Passage à la tranche supérieure',40,376,11,'#c7d7e9','600','left');
-      pictogram('inactive',259,376,6);text('Devenu inactif (7j)',270,376,11,'#c7d7e9','600','left');
-      pictogram('arrival',425,376,6);text('Naturalisation',436,376,11,'#c7d7e9','600','left');
-      pictogram('departure',530,376,6);text('Départ',541,376,11,'#c7d7e9','600','left');
-      if(movement?.unresolved)text(movement.unresolved+' disparition(s) non expliquée(s)',938,376,10,'#a5b4c8','600','right',345);
+      const legend=[['progress','Passage à la tranche supérieure'],['inactive','Devenu inactif (7j)'],['arrival','Naturalisation'],['departure','Départ']];
+      const gap=10,iconSpace=16;
+      g.font='600 11px Arial';
+      const widths=legend.map(([,label])=>g.measureText(label).width+iconSpace);
+      const start=938-widths.reduce((sum,w)=>sum+w,0)-gap*(legend.length-1);
+      let lx=start;
+      legend.forEach(([kind,label],i)=>{
+        if(kind==='progress')progression(lx+6,376,4);else pictogram(kind,lx+6,376,6);
+        text(label,lx+iconSpace,376,11,'#c7d7e9','600','left');
+        lx+=widths[i]+gap;
+      });
+      if(movement?.unresolved)text(movement.unresolved+' disparition(s) non expliquée(s)',22,376,10,'#a5b4c8','600','left',Math.max(1,start-34));
     }
     c.hidden=false;
   }
