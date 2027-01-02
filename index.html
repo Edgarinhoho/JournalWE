@@ -1494,7 +1494,7 @@
       stat('NIVEAU MOYEN',stats.mean,stats.meanDelta,45,1);
       stat('NIVEAU MÉDIAN',stats.median,stats.medianDelta,62,Number.isInteger(stats.median)&&(!Number.isFinite(stats.medianDelta)||Number.isInteger(stats.medianDelta))?0:1);
     }
-    const movement=p.movements;
+    const movement=p.movements,showMovements=!!movement||p.previewMovements===true;
     const people=movement?[...movement.arrivals.map(r=>({...r,kind:'arrival',code:r.origin})),...movement.departures.map(r=>({...r,kind:'departure',code:conquestCountryCodes[r.country]})),...movement.inactive.map(r=>({...r,kind:'inactive'}))]:[];
     const peopleShown=people.slice(0,12),nameRows=Math.min(6,peopleShown.length);
     function pictogram(kind,x,y,r){
@@ -1524,7 +1524,7 @@
     if(people.length>12){const label='+'+(people.length-12)+' mouvements',y=44+nameRows*14;text(label,938,y,11,'#c7d7e9','600','right');g.font='600 11px Arial';headerZones.push({left:938-g.measureText(label).width,right:938,y});}
     const max=Math.max(1,...bands.map(b=>b.count)),raw=max/4;
     const power=10**Math.floor(Math.log10(raw)),step=Math.max(1,Math.ceil([1,2,2.5,5,10].find(v=>v*power>=raw)*power));
-    const upper=Math.ceil(max/step)*step, left=22,right=938,bottom=movement?280:290;
+    const upper=Math.ceil(max/step)*step, left=22,right=938,bottom=showMovements?280:290;
     const weights=bands.map(b=>!detailed?1:b.min===70?0.92:b.max-b.min===4?1.25:0.9);
     const scale=(right-left)/weights.reduce((sum,w)=>sum+w,0);
     // Keep the grid below header text, but reserve extra height only where a bar label would actually overlap it.
@@ -1563,14 +1563,14 @@
       }
       text(b.percent.toFixed(1).replace('.',',')+'%',x,bottom+32,size,'#c7d7e9','600','center',width-3);
       text(delta(b.delta),x,bottom+53,size,ink(b.delta),'bold','center',width-3);
-      if(movement){const y=bottom+72;progression(x-width*.25,y,3);text(b.progressed??'—',x-width*.09,y,10,'#76cfff','bold','center',width*.30);pictogram('inactive',x+width*.12,y,5);text(b.inactive??'—',x+width*.34,y,10,'#dfbaff','bold','center',width*.27);}
+      if(showMovements){const y=bottom+72;progression(x-width*.25,y,3);text(movement?(b.progressed??'—'):'—',x-width*.09,y,10,'#76cfff','bold','center',width*.30);pictogram('inactive',x+width*.12,y,5);text(movement?(b.inactive??'—'):'—',x+width*.34,y,10,'#dfbaff','bold','center',width*.27);}
     });
-    if(movement){
+    if(showMovements){
       progression(30,376,4);text('Passage à la tranche supérieure',40,376,11,'#c7d7e9','600','left');
       pictogram('inactive',259,376,6);text('Nouveaux inactifs (7 j)',270,376,11,'#c7d7e9','600','left');
       pictogram('arrival',425,376,6);text('Arrivée',436,376,11,'#c7d7e9','600','left');
       pictogram('departure',500,376,6);text('Départ',511,376,11,'#c7d7e9','600','left');
-      if(movement.unresolved)text(movement.unresolved+' disparition(s) non expliquée(s)',938,376,10,'#a5b4c8','600','right',345);
+      if(movement?.unresolved)text(movement.unresolved+' disparition(s) non expliquée(s)',938,376,10,'#a5b4c8','600','right',345);
     }
     c.hidden=false;
   }
@@ -1664,7 +1664,7 @@
     const button=$('pyramidTest');button.disabled=true;$('pyramidCanvas').hidden=true;
     try{const token=$('publishToken').value;if(!token)throw Error('Saisis le mot de passe de publication.');
       setStatus('pyramidStatus','Collecte de test…');const data=await postToWorker({action:'citizenTest',token});
-      if(!data.complete||!data.pyramid)throw Error('Collecte incomplète : relance le test.');await drawPyramidWithMovements(data.pyramid);setStatus('pyramidStatus','Test uniquement — tous les citoyens français.');
+      if(!data.complete||!data.pyramid)throw Error('Collecte incomplète : relance le test.');await drawPyramidWithMovements({...data.pyramid,previewMovements:true});setStatus('pyramidStatus','Test uniquement — tous les citoyens français. Les tirets indiquent les données hebdomadaires indisponibles.');
     }catch(e){setStatus('pyramidStatus',e.message,true)}finally{button.disabled=false}
   });
   async function loadWeeklyPortraits(article,releve){
