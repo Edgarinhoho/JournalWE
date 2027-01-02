@@ -2,6 +2,7 @@
 import os
 from datetime import datetime, timezone
 from pathlib import Path
+from local_site import serve_local_site
 from playwright.sync_api import expect, sync_playwright
 
 SOURCE = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
@@ -326,8 +327,7 @@ def check(page, button, status, labels):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
     page = browser.new_page(permissions=["clipboard-read", "clipboard-write"])
-    page.route("**/*", lambda route: route.fulfill(content_type="text/html", body=html)
-               if route.request.url == "https://localhost/" else route.abort())
+    page.route("**/*", lambda route: serve_local_site(route, html))
     page.clock.set_fixed_time(datetime(2027, 1, 1, 12, tzinfo=timezone.utc))
     page.goto("https://localhost/", wait_until="domcontentloaded")
     reminder = page.locator("#articleCopy + span #articleCopySyntax")
