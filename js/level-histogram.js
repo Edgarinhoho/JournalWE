@@ -103,9 +103,9 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
         let start=x-totalWidth*ratio/2;
         parts.forEach(([v,weight],j)=>{const w=widths[j]*ratio;text(v,start+w/2,bottom+11.5,size,'#e1efff',weight,'center',w);start+=w;});
       }
-      text(b.percent.toFixed(1).replace('.',',')+'%',x,bottom+32,size,'#c7d7e9','600','center',width-3);
-      text(delta(b.delta),x,bottom+53,size,ink(b.delta),'bold','center',width-3);
-      if(showMovements){const y=bottom+72;progression(x-width*.25,y,3);text(movement?(b.progressed??'—'):'—',x-width*.09,y,10,'#76cfff','bold','center',width*.30);pictogram('inactive',x+width*.12,y,5);text(movement?(b.inactive??'—'):'—',x+width*.34,y,10,'#dfbaff','bold','center',width*.27);}
+      text(b.percent.toFixed(1).replace('.',',')+'%',x,bottom+30,size,'#c7d7e9','600','center',width-3);
+      text(delta(b.delta),x,bottom+49,size,ink(b.delta),'bold','center',width-3);
+      if(showMovements){const y=bottom+66;progression(x-width*.25,y,3);text(movement?(b.progressed??'—'):'—',x-width*.09,y,10,'#76cfff','bold','center',width*.30);pictogram('inactive',x+width*.12,y,5);text(movement?(b.inactive??'—'):'—',x+width*.34,y,10,'#dfbaff','bold','center',width*.27);}
     });
     if(showMovements){
       progression(30,376,4);text('Passage à la tranche supérieure',40,376,11,'#c7d7e9','600','left');
