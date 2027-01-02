@@ -200,7 +200,7 @@ window.checkLevelHistogram = () => {
     };
     for(let i=0;i<14;i++){
       checkRange(labelsOf(),i,i*5+1,i*5+5);
-      if(!calls.some(v=>v.text===(100*values[i]/total).toFixed(1).replace('.',',')+'%'&&v.y===322))throw Error('Pourcentage manquant');
+      if(!calls.some(v=>v.text===(100*values[i]/total).toFixed(1).replace('.',',')+'%'&&v.y===320))throw Error('Pourcentage manquant');
     }
     const detailedRanges=[...Array.from({length:11},(_,i)=>[i*5+1,i*5+5]),...Array.from({length:7},(_,i)=>[56+i*2,57+i*2]),[70,70]];
     calls.length=0;
@@ -213,7 +213,7 @@ window.checkLevelHistogram = () => {
     calls.length=0;
     drawPyramid({total:19,delta:0,levelStats:{mean:42.34,median:45.5,meanDelta:0.8,medianDelta:-0.5},histogramDetailed:detailedRanges.map(([min,max],i)=>({min,max,count:1,percent:100/19,delta:0,progressed:i===0?2:0,inactive:i===1?1:0})),movements:{arrivals:[{username:'Arrivant',origin:'si'}],departures:[{username:'Partant',country:'ie'}],inactive:[{username:'Inactif'}],unresolved:0}});
     if(!calls.some(v=>v.text==='NIVEAU MOYEN'&&v.x===22&&v.y===45)||!calls.some(v=>v.text==='42,3'&&v.y===45)||!calls.some(v=>v.text==='+0,8'&&v.y===45)||!calls.some(v=>v.text==='NIVEAU MÉDIAN'&&v.x===22&&v.y===62)||!calls.some(v=>v.text==='45,5'&&v.y===62)||!calls.some(v=>v.text==='-0,5'&&v.y===62))throw Error('Statistiques de niveau ou évolutions incorrectes');
-    if(!calls.some(v=>v.text==='★70'&&v.y===291.5)||!calls.some(v=>v.text==='Arrivant'&&v.y<82&&v.x>800)||!calls.some(v=>v.text==='Partant')||!calls.some(v=>v.text==='Inactif')||!calls.some(v=>v.text==='Devenu inactif (7 j)')||!calls.some(v=>v.text==='2'&&v.y===352))throw Error('Mouvements ou position des libellés incorrects');
+    if(!calls.some(v=>v.text==='★70'&&v.y===291.5)||!calls.some(v=>v.text==='Arrivant'&&v.y<82&&v.x>800)||!calls.some(v=>v.text==='Partant')||!calls.some(v=>v.text==='Inactif')||!calls.some(v=>v.text==='Devenu inactif (7 j)')||!calls.some(v=>v.text==='2'&&v.y===346))throw Error('Mouvements ou position des libellés incorrects');
     calls.length=0;
     const tallAt=i=>({total:80,delta:0,levelStats:{mean:42.3,median:45,meanDelta:0.8,medianDelta:1},histogramDetailed:detailedRanges.map(([min,max],j)=>({min,max,count:i===j?80:0,percent:i===j?100:0,delta:0}))});
     drawPyramid(tallAt(9));
@@ -222,7 +222,7 @@ window.checkLevelHistogram = () => {
     if(!calls.some(v=>v.text==='80'&&v.y>=78))throw Error('Barre ou effectif en conflit avec les statistiques');
     calls.length=0;
     drawPyramid({...tallAt(9),previewMovements:true});
-    if(calls.filter(v=>v.y===352&&v.text==='—').length!==38||calls.filter(v=>v.y===352&&v.text!=='—').length!==0||!calls.some(v=>v.text==='★70'&&v.y===291.5)||!calls.some(v=>v.text==='Passage à la tranche supérieure')||!calls.some(v=>v.text==='Devenu inactif (7 j)')||!calls.some(v=>v.text==='Arrivée')||!calls.some(v=>v.text==='Départ'))throw Error('Aperçu incomplet ou chiffres de mouvements fictifs');
+    if(calls.filter(v=>v.y===346&&v.text==='—').length!==38||calls.filter(v=>v.y===346&&v.text!=='—').length!==0||!calls.some(v=>v.text==='★70'&&v.y===291.5)||!calls.some(v=>v.text==='Passage à la tranche supérieure')||!calls.some(v=>v.text==='Devenu inactif (7 j)')||!calls.some(v=>v.text==='Arrivée')||!calls.some(v=>v.text==='Départ'))throw Error('Aperçu incomplet ou chiffres de mouvements fictifs');
     const ranges=[[1,9],[10,19],[20,29],[30,39],[40,49],[50,59],[60,69],[70,70]];
     drawPyramid({total:8,delta:null,bands:ranges.map(([min,max])=>({min,max,count:1,percent:12.5,delta:null}))});
     if(c.width!==1440||c.height!==1200||c.dataset.layout!=='legacy')throw Error('Ancienne pyramide incompatible');
