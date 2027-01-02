@@ -92,7 +92,7 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
       const width=weights[i]*scale,x=cursor+width/2,h=(bottom-top)*b.count/upper;
       cursor+=width;
       const narrow=detailed&&b.max-b.min<4,champion=detailed&&b.min===70;
-      const barWidth=width*(champion ? .50 : narrow ? .68 : .76)+1,size=narrow?13:14; // 2 px less gap on the 2× PNG
+      const barWidth=width*(champion ? .50 : narrow ? .68 : .76)+2,size=narrow?13:14; // 2 additional px less gap on the 2× PNG
       g.fillStyle=champion?'#a238ff':detailed&&i>=highStart?highColors[i-highStart]:colors[i];
       if(h>0){g.beginPath();g.roundRect(x-barWidth/2,bottom-h,barWidth,h,Math.min(3,h/2));g.fill();}
       else g.fillRect(x-barWidth/2,bottom-2,barWidth,2);
