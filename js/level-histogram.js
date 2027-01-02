@@ -251,19 +251,20 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
       cursor+=width;
       const narrow=detailed&&b.max-b.min<4,champion=detailed&&b.min===70;
       const barWidth=width*(champion ? .50 : narrow ? .68 : .76)+2,size=narrow?13:14; // 2 additional px less gap on the 2× PNG
-      g.fillStyle=champion?'#a238ff':detailed&&i>=highStart?highColors[i-highStart]:colors[i];
+      const barColor=champion?'#a238ff':detailed&&i>=highStart?highColors[i-highStart]:colors[i];
+      g.fillStyle=barColor;
       if(h>0){g.beginPath();g.roundRect(x-barWidth/2,bottom-h,barWidth,h,Math.min(3,h/2));g.fill();}
       else g.fillRect(x-barWidth/2,bottom-2,barWidth,2);
       text(b.count,x,bottom-h-11,narrow?14:16,'#fff','bold','center',width-3);
-      if(champion)text('★70',x,bottom+11.5,size,'#a238ff','bold','center',width-3);
-      else if(b.min===b.max)text(String(b.min),x,bottom+11.5,size,'#e1efff','bold','center',width-3);
+      if(champion)text('★70',x,bottom+11.5,size,barColor,'bold','center',width-3);
+      else if(b.min===b.max)text(String(b.min),x,bottom+11.5,size,barColor,'bold','center',width-3);
       else{
         const separator=expanded&&b.min>=51?'·':'-';
         const parts=[[String(b.min),'bold'],[separator,'normal'],[String(b.max),'bold']];
         const widths=parts.map(([v,weight])=>{g.font=weight+' '+size+'px Arial';return v==='·'?3:g.measureText(v).width;});
         const totalWidth=widths.reduce((sum,w)=>sum+w,0),ratio=Math.min(1,(width-3)/totalWidth);
         let start=x-totalWidth*ratio/2;
-        parts.forEach(([v,weight],j)=>{const w=widths[j]*ratio;text(v,start+w/2,bottom+11.5,v==='·'?size+1:size,'#e1efff',weight,'center',w);start+=w;});
+        parts.forEach(([v,weight],j)=>{const w=widths[j]*ratio;text(v,start+w/2,bottom+11.5,v==='·'?size+1:size,barColor,weight,'center',w);start+=w;});
       }
       const percent=b.percent.toFixed(1).replace('.',',');
       if(expanded){
