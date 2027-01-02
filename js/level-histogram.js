@@ -6,11 +6,13 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
     const expanded=detailed&&bands.length===21;
     const ranges=expanded?[...standardRanges.slice(0,10),...Array.from({length:9},(_,i)=>[51+i*2,52+i*2]),[69,69],[70,70]]:detailed?[...standardRanges.slice(0,11),...Array.from({length:7},(_,i)=>[56+i*2,57+i*2]),[70,70]]:standardRanges;
     if(!Array.isArray(bands)||bands.length!==ranges.length||bands.some((b,i)=>b.min!==ranges[i][0]||b.max!==ranges[i][1]||!Number.isInteger(b.count)||b.count<0||!Number.isFinite(b.percent))||bands.reduce((n,b)=>n+b.count,0)!==p.total)throw Error('Répartition des niveaux indisponible');
-    c.width=1920;c.height=800;c.dataset.layout='histogram';
+    const movement=p.movements,showMovements=!!movement||p.previewMovements===true;
+    const height=showMovements?396:400; // 4 px less on each side of the legend at 2×
+    c.width=1920;c.height=height*2;c.dataset.layout='histogram';
     const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);
-    const bg=g.createLinearGradient(0,0,960,400);bg.addColorStop(0,'#071c2d');bg.addColorStop(1,'#03101c');
-    g.fillStyle=bg;g.fillRect(0,0,960,400);
-    g.save();g.beginPath();g.roundRect(5,5,950,390,11);g.strokeStyle='#00aaff';g.lineWidth=3;g.shadowColor='#00bfff';g.shadowBlur=15;g.stroke();g.shadowBlur=0;g.strokeStyle='#a5efff';g.lineWidth=1;g.stroke();g.restore();
+    const bg=g.createLinearGradient(0,0,960,height);bg.addColorStop(0,'#071c2d');bg.addColorStop(1,'#03101c');
+    g.fillStyle=bg;g.fillRect(0,0,960,height);
+    g.save();g.beginPath();g.roundRect(5,5,950,height-10,11);g.strokeStyle='#00aaff';g.lineWidth=3;g.shadowColor='#00bfff';g.shadowBlur=15;g.stroke();g.shadowBlur=0;g.strokeStyle='#a5efff';g.lineWidth=1;g.stroke();g.restore();
     const text=(v,x,y,z=15,col='#e1efff',weight='600',align='center',max=900)=>{g.font=weight+' '+z+'px Arial';g.fillStyle=col;g.textAlign=align;g.textBaseline='middle';g.fillText(String(v),x,y,max);};
     const delta=n=>n==null?'—':n>0?'+'+n:n===0?'=':String(n);
     const ink=n=>n>0?'#79f5a7':n<0?'#ff9292':'#a5b4c8';
@@ -37,7 +39,6 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
       stat('NIVEAU MOYEN',stats.mean,stats.meanDelta,45,1);
       stat('NIVEAU MÉDIAN',stats.median,stats.medianDelta,62,Number.isInteger(stats.median)&&(!Number.isFinite(stats.medianDelta)||Number.isInteger(stats.medianDelta))?0:1);
     }
-    const movement=p.movements,showMovements=!!movement||p.previewMovements===true;
     const people=movement?[...movement.arrivals.map(r=>({...r,kind:'arrival',code:r.origin})),...movement.departures.map(r=>({...r,kind:'departure',code:conquestCountryCodes[r.country]})),...movement.inactive.map(r=>({...r,kind:'inactive'}))]:[];
     const peopleShown=people.slice(0,12),nameRows=Math.min(6,peopleShown.length);
     function pictogram(kind,x,y,r,muted=false){
@@ -137,11 +138,11 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
       const start=938-widths.reduce((sum,w)=>sum+w,0)-gap*(legend.length-1);
       let lx=start;
       legend.forEach(([kind,label],i)=>{
-        if(kind==='progress')progression(lx+6,376,4);else pictogram(kind,lx+6,376,6);
-        text(label,lx+iconSpace,376,11,'#c7d7e9','600','left');
+        if(kind==='progress')progression(lx+6,374,4);else pictogram(kind,lx+6,374,6);
+        text(label,lx+iconSpace,374,11,'#c7d7e9','600','left');
         lx+=widths[i]+gap;
       });
-      if(movement?.unresolved)text(movement.unresolved+' disparition(s) non expliquée(s)',22,376,10,'#a5b4c8','600','left',Math.max(1,start-34));
+      if(movement?.unresolved)text(movement.unresolved+' disparition(s) non expliquée(s)',22,374,10,'#a5b4c8','600','left',Math.max(1,start-34));
     }
     c.hidden=false;
   }
