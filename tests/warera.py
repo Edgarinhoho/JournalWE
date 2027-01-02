@@ -230,6 +230,13 @@ window.checkLevelHistogram = () => {
     if(expandedLabels.length!==59||expandedLabels.at(-2).text!=='69'||expandedLabels.at(-1).text!=='★70')throw Error('Nouvelles tranches fines ou niveaux 69 et 70 incorrects');
     for(let i=0;i<19;i++)checkRange(expandedLabels,i,...expandedRanges[i]);
     if(calls.filter(v=>v.y===346&&v.text==='—').length!==42)throw Error('Mouvements des 21 tranches incorrects');
+    const percentages=calls.filter(v=>v.y===310);
+    if(percentages.length!==42)throw Error('Pourcentages des 21 tranches incomplets');
+    for(let i=0;i<42;i+=2){
+      const [number,symbol]=percentages.slice(i,i+2);
+      const size=v=>Number(v.font.match(/(\\d+)px/)[1]);
+      if(number.text!=='4,8'||symbol.text!=='%'||symbol.x<=number.x||size(number)-size(symbol)!==1)throw Error('Symbole % mal dimensionné');
+    }
     const ranges=[[1,9],[10,19],[20,29],[30,39],[40,49],[50,59],[60,69],[70,70]];
     drawPyramid({total:8,delta:null,bands:ranges.map(([min,max])=>({min,max,count:1,percent:12.5,delta:null}))});
     if(c.width!==1440||c.height!==1200||c.dataset.layout!=='legacy')throw Error('Ancienne pyramide incompatible');
