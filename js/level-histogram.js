@@ -3,7 +3,8 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
   function drawLevelHistogram(p){
     const c=$('pyramidCanvas'), detailed=Array.isArray(p.histogramDetailed),bands=detailed?p.histogramDetailed:p.histogram;
     const standardRanges=Array.from({length:14},(_,i)=>[i*5+1,i*5+5]);
-    const ranges=detailed?[...standardRanges.slice(0,11),...Array.from({length:7},(_,i)=>[56+i*2,57+i*2]),[70,70]]:standardRanges;
+    const expanded=detailed&&bands.length===21;
+    const ranges=expanded?[...standardRanges.slice(0,10),...Array.from({length:9},(_,i)=>[51+i*2,52+i*2]),[69,69],[70,70]]:detailed?[...standardRanges.slice(0,11),...Array.from({length:7},(_,i)=>[56+i*2,57+i*2]),[70,70]]:standardRanges;
     if(!Array.isArray(bands)||bands.length!==ranges.length||bands.some((b,i)=>b.min!==ranges[i][0]||b.max!==ranges[i][1]||!Number.isInteger(b.count)||b.count<0||!Number.isFinite(b.percent))||bands.reduce((n,b)=>n+b.count,0)!==p.total)throw Error('Répartition des niveaux indisponible');
     c.width=1920;c.height=800;c.dataset.layout='histogram';
     const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);
@@ -84,18 +85,20 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
       g.strokeStyle=n===0?'#6caccf':'#24485e';g.lineWidth=1;g.beginPath();g.moveTo(left,y);g.lineTo(right,y);g.stroke();
     }
     const colors=['#315caa','#346cb0','#248aa9','#299aa3','#258a73','#4a9765','#71a34a','#91a23b','#b6ad31','#dca72d','#e38d27','#d65a24','#c33930','#8e1526'];
-    const highColors=['#da7629','#d66a28','#d65a24','#d04927','#c33930','#ae2931','#8e1526'];
+    const highColors=expanded?['#e39b2c','#e38d27','#da7629','#d86a29','#d65a24','#d94c2e','#d04927','#c33930','#ae2931','#8e1526']:['#da7629','#d66a28','#d65a24','#d04927','#c33930','#ae2931','#8e1526'];
+    const highStart=expanded?10:11;
     let cursor=left;
     bands.forEach((b,i)=>{
       const width=weights[i]*scale,x=cursor+width/2,h=(bottom-top)*b.count/upper;
       cursor+=width;
       const narrow=detailed&&b.max-b.min<4,champion=detailed&&b.min===70;
       const barWidth=width*(champion ? .50 : narrow ? .68 : .76)+1,size=narrow?13:14; // 2 px less gap on the 2× PNG
-      g.fillStyle=champion?'#a238ff':detailed&&i>=11?highColors[i-11]:colors[i];
+      g.fillStyle=champion?'#a238ff':detailed&&i>=highStart?highColors[i-highStart]:colors[i];
       if(h>0){g.beginPath();g.roundRect(x-barWidth/2,bottom-h,barWidth,h,Math.min(3,h/2));g.fill();}
       else g.fillRect(x-barWidth/2,bottom-2,barWidth,2);
       text(b.count,x,bottom-h-11,narrow?14:16,'#fff','bold','center',width-3);
       if(champion)text('★70',x,bottom+11.5,size,'#a238ff','bold','center',width-3);
+      else if(b.min===b.max)text(String(b.min),x,bottom+11.5,size,'#e1efff','bold','center',width-3);
       else{
         const parts=[[String(b.min),'bold'],['-','normal'],[String(b.max),'bold']];
         const widths=parts.map(([v,weight])=>{g.font=weight+' '+size+'px Arial';return g.measureText(v).width;});
