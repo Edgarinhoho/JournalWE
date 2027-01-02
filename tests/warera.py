@@ -233,9 +233,7 @@ window.checkLevelHistogram = () => {
     drawPyramid({total:21,delta:0,histogramDetailed:expandedRanges.map(([min,max])=>({min,max,count:1,percent:100/21,delta:0})),previewMovements:true});
     const expandedLabels=calls.filter(v=>v.y===291.5);
     if(expandedLabels.length!==59||expandedLabels.at(-2).text!=='69'||expandedLabels.at(-1).text!=='★70')throw Error('Nouvelles tranches fines ou niveaux 69 et 70 incorrects');
-    const narrowSeparator=expandedLabels[31].text;
-    if(!['-','·'].includes(narrowSeparator))throw Error('Séparateur de tranche invalide');
-    for(let i=0;i<19;i++)checkRange(expandedLabels,i,...expandedRanges[i],i<10?'-':narrowSeparator);
+    for(let i=0;i<19;i++)checkRange(expandedLabels,i,...expandedRanges[i],i<10?'-':'·');
     if(calls.filter(v=>v.y===346&&v.text==='—').length!==42)throw Error('Mouvements des 21 tranches incorrects');
     const percentages=calls.filter(v=>v.y===310);
     if(percentages.length!==42)throw Error('Pourcentages des 21 tranches incomplets');
