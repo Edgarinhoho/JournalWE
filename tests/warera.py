@@ -223,6 +223,13 @@ window.checkLevelHistogram = () => {
     calls.length=0;
     drawPyramid({...tallAt(9),previewMovements:true});
     if(calls.filter(v=>v.y===346&&v.text==='—').length!==38||calls.filter(v=>v.y===346&&v.text!=='—').length!==0||!calls.some(v=>v.text==='★70'&&v.y===291.5)||!calls.some(v=>v.text==='Passage à la tranche supérieure')||!calls.some(v=>v.text==='Devenu inactif (7j)')||!calls.some(v=>v.text==='Naturalisation')||!calls.some(v=>v.text==='Départ'))throw Error('Aperçu incomplet ou chiffres de mouvements fictifs');
+    const expandedRanges=[...Array.from({length:10},(_,i)=>[i*5+1,i*5+5]),...Array.from({length:9},(_,i)=>[51+i*2,52+i*2]),[69,69],[70,70]];
+    calls.length=0;
+    drawPyramid({total:21,delta:0,histogramDetailed:expandedRanges.map(([min,max])=>({min,max,count:1,percent:100/21,delta:0})),previewMovements:true});
+    const expandedLabels=calls.filter(v=>v.y===291.5);
+    if(expandedLabels.length!==59||expandedLabels.at(-2).text!=='69'||expandedLabels.at(-1).text!=='★70')throw Error('Nouvelles tranches fines ou niveaux 69 et 70 incorrects');
+    for(let i=0;i<19;i++)checkRange(expandedLabels,i,...expandedRanges[i]);
+    if(calls.filter(v=>v.y===346&&v.text==='—').length!==42)throw Error('Mouvements des 21 tranches incorrects');
     const ranges=[[1,9],[10,19],[20,29],[30,39],[40,49],[50,59],[60,69],[70,70]];
     drawPyramid({total:8,delta:null,bands:ranges.map(([min,max])=>({min,max,count:1,percent:12.5,delta:null}))});
     if(c.width!==1440||c.height!==1200||c.dataset.layout!=='legacy')throw Error('Ancienne pyramide incompatible');
