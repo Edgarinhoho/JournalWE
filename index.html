@@ -1489,6 +1489,7 @@
     const bg=g.createLinearGradient(0,0,1440,520);bg.addColorStop(0,'#071c2d');bg.addColorStop(1,'#03101c');
     g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);
     g.save();g.beginPath();g.roundRect(7,7,1426,490,17);g.strokeStyle='#00aaff';g.lineWidth=3;g.shadowColor='#00bfff';g.shadowBlur=15;g.stroke();g.shadowBlur=0;g.strokeStyle='#a5efff';g.lineWidth=1;g.stroke();g.restore();
+    g.translate(0,4); // Move content only; keep the outer frame unchanged.
     const text=(v,x,y,z=29,color='#e1efff',weight='600',align='left',font='Arial')=>{
       g.font=weight+' '+z+'px '+font;g.fillStyle=color;g.textAlign=align;g.textBaseline='middle';g.fillText(String(v),x,y);
       return g.measureText(String(v)).width;
