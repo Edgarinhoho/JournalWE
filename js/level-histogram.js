@@ -297,7 +297,19 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
         text(label,lx+iconSpace,374,11,'#c7d7e9','normal','left');
         lx+=widths[i]+gap;
       });
-      if(movement?.unresolved)text(movement.unresolved+' disparition(s) non expliquée(s)',22,374,10,'#a5b4c8','600','left',Math.max(1,start-34));
+      let noteStart=22;
+      if(expanded&&showStats){
+        const definition='Médian : niveau qui sépare les joueurs en deux moitiés.';
+        text(definition,22,374,11,'#c7d7e9','normal','left',Math.max(1,start-34));
+        noteStart+=Math.min(g.measureText(definition).width,start-34)+12;
+      }
+      if(movement?.unresolved){
+        const note=movement.unresolved+' disparition(s) non expliquée(s)',available=start-noteStart-10;
+        if(available>=100)text(note,noteStart,374,10,'#a5b4c8','600','left',available);
+        else text(note,22,386,10,'#a5b4c8','600','left',Math.max(1,start-34));
+      }
+    }else if(expanded&&showStats){
+      text('Médian : niveau qui sépare les joueurs en deux moitiés.',22,374,11,'#c7d7e9','normal','left');
     }
     c.hidden=false;
   }
