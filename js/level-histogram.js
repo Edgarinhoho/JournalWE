@@ -104,8 +104,9 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
       if(champion)text('★70',x,bottom+11.5,size,'#a238ff','bold','center',width-3);
       else if(b.min===b.max)text(String(b.min),x,bottom+11.5,size,'#e1efff','bold','center',width-3);
       else{
-        const parts=[[String(b.min),'bold'],['-','normal'],[String(b.max),'bold']];
-        const widths=parts.map(([v,weight])=>{g.font=weight+' '+size+'px Arial';return g.measureText(v).width;});
+        const separator=expanded&&b.min>=51?'·':'-';
+        const parts=[[String(b.min),'bold'],[separator,'normal'],[String(b.max),'bold']];
+        const widths=parts.map(([v,weight])=>{g.font=weight+' '+size+'px Arial';return v==='·'?2.5:g.measureText(v).width;});
         const totalWidth=widths.reduce((sum,w)=>sum+w,0),ratio=Math.min(1,(width-3)/totalWidth);
         let start=x-totalWidth*ratio/2;
         parts.forEach(([v,weight],j)=>{const w=widths[j]*ratio;text(v,start+w/2,bottom+11.5,size,'#e1efff',weight,'center',w);start+=w;});
