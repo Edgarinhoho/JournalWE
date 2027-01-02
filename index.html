@@ -196,41 +196,12 @@
     #names button[type=button]:hover,#namesClose:hover {border-color:var(--accent);color:var(--accent)}
     #savedNames div,#nameForm {margin-top:8px}
     #newName,#savedNames button:first-child {flex:1;min-width:0}
-      #citizenProfilePanel{max-width:760px;margin:12px auto;padding:10px 20px 12px;border:2px solid #35c9ff;border-radius:12px;background:linear-gradient(120deg,#102b3c,#08151f);box-shadow:0 0 8px #15b4fa80;color:#e4edf5;font-family:Arial,sans-serif}
-    #citizenProfilePanel h3{text-align:center;margin:0 0 10px;color:#c4d7e5;font:700 22px "JournalWE Header",Arial,sans-serif}
-    #citizenProfilePanel .cp-content{display:grid;grid-template-columns:26% minmax(0,1fr);align-items:center;gap:14px}
-    #citizenProfilePanel .cp-ring{position:relative;aspect-ratio:1;border-radius:50%}
-    #citizenProfilePanel .cp-center{position:absolute;inset:19%;border-radius:50%;background:#0b1c28;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;color:#b4cadb}
-    #citizenProfilePanel .cp-center strong{color:#f3f8fc;font:700 34px "JournalWE Header",Arial,sans-serif}
-    #citizenProfilePanel .cp-table{width:100%;border-collapse:collapse;font:14px Arial,sans-serif;font-variant-numeric:tabular-nums;color:#e4edf5}
-    #citizenProfilePanel .cp-table th,#citizenProfilePanel .cp-table td{background:none;border:0;text-align:right;padding:5px 3px;white-space:nowrap}
-    #citizenProfilePanel .cp-table td:first-child{text-align:left}
-    #citizenProfilePanel .cp-table th{color:#a6c4d9;font-size:12px}
-    #citizenProfilePanel .cp-table td:nth-child(3){font-weight:700}
-    #citizenProfilePanel .cp-level{color:#a6d6ef;font-weight:600}
-    #citizenProfilePanel .cp-dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle}
-    #citizenProfilePanel .cp-sum td{font-weight:700}
-    #citizenProfilePanel .cp-table tr:not(.cp-sum)+.cp-sum td{border-top:1px solid #375264}
-    #citizenProfilePanel .cp-total{white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
-    #citizenProfilePanel .cp-total-label{display:inline-grid;grid-template-columns:max-content}
-    #citizenProfilePanel .cp-total-label>span,#citizenProfilePanel .cp-total-label:after{grid-area:1/1}#citizenProfilePanel .cp-total-label:after{content:"Total combattants";grid-area:1/1;visibility:hidden}
-    #citizenProfilePanel .cp-swatches{display:inline-flex;gap:3px;align-items:center}
-    #citizenProfilePanel .cp-swatches .cp-dot{margin:0}
-    #citizenProfilePanel .cp-change{background:none;color:#b4cadb;border:0;padding:2px 0;font:600 14px Arial,sans-serif;cursor:pointer}
-    #citizenProfilePanel .cp-positive{color:#79f5a7}#citizenProfilePanel .cp-negative{color:#ff9292}#citizenProfilePanel .cp-zero{color:#8297a9}
-    #citizenProfilePanel .cp-change[aria-expanded=true]{text-decoration:underline}
-    #citizenProfileNote{margin:4px 0 0;color:#9eb4c3;font-size:11px;text-align:right}
-    #citizenProfileDetails{margin-top:12px;padding-top:10px;border-top:1px solid #375264}
-    #citizenProfileDetails p,#citizenProfileDetails h4{margin:5px 0;font-size:13px}
-    @media(max-width:670px){#citizenProfilePanel .cp-content{grid-template-columns:1fr}#citizenProfilePanel .cp-ring{width:130px;justify-self:center}#citizenProfilePanel .cp-table,#citizenProfilePanel .cp-change{font-size:12px}}
-    @media(max-width:420px){#citizenProfilePanel{padding:8px}#citizenProfilePanel .cp-table th,#citizenProfilePanel .cp-table td{white-space:normal;padding:4px 2px}#citizenProfilePanel .cp-total{flex-wrap:wrap;white-space:normal}#citizenProfilePanel .cp-total-label{min-width:0}#citizenProfilePanel .cp-change{white-space:nowrap;font-size:11px}}
     #populationLayout{display:grid;grid-template-columns:minmax(0,70.42fr) minmax(0,29.58fr);gap:8px;margin:12px 0;align-items:start}
     #populationLayout #pyramidCanvas{grid-column:1/-1;width:100%;height:auto}
-    #populationLayout #citizenProfilePanel{grid-column:1;width:100%;max-width:none;min-width:0;margin:0;padding:4px 12px}
+    #populationLayout #citizenProfilePanel{grid-column:1;width:100%;height:auto;max-width:none;min-width:0;margin:0}
     #populationLayout #territoryCanvas{grid-column:2;width:100%;height:auto}
     #populationLayout:has(#territoryCanvas[hidden]) #citizenProfilePanel{grid-column:1/-1;max-width:760px;justify-self:center}
     #populationLayout:has(#citizenProfilePanel[hidden]) #territoryCanvas{grid-column:1/-1;max-width:480px;justify-self:center}
-    @media(min-width:781px){#populationLayout #citizenProfilePanel .cp-table th,#populationLayout #citizenProfilePanel .cp-table td{padding-top:2px;padding-bottom:2px}#populationLayout #citizenProfilePanel h3{margin-bottom:3px}}
     @media(max-width:780px){#populationLayout{grid-template-columns:minmax(0,1fr)}#populationLayout #citizenProfilePanel,#populationLayout #territoryCanvas{grid-column:1;max-width:none}#populationLayout #territoryCanvas{max-width:480px;justify-self:center}}
 </style>
   <link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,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">
@@ -298,14 +269,7 @@
     <p><button id="pyramidTest">Tester la répartition des niveaux</button> <button id="citizenProfileOpen" type="button">Consulter la répartition des profils</button> <button id="citizenOriginsOpen" type="button">Compléter les pays d’origine</button> <span id="pyramidStatus" role="status"></span></p><div id="citizenOriginsEditor" hidden><div id="citizenOriginsRows"></div><button id="citizenOriginsSave" type="button">Enregistrer les pays d’origine</button> <span id="citizenOriginsStatus" role="status"></span></div>
     <div id="populationLayout">
       <canvas id="pyramidCanvas" width="1440" height="1200" style="width:100%;height:auto" hidden></canvas>
-      <div id="citizenProfilePanel" hidden>
-      <h3>RÉPARTITION DES PROFILS</h3>
-      <div class="cp-content">
-        <div id="citizenProfileRing" class="cp-ring"><div class="cp-center"><strong id="citizenProfileTotal"></strong><span>citoyens</span></div></div>
-        <table class="cp-table"><thead><tr><th></th><th></th><th></th><th>Niv. moy.</th><th>Évol. 7j</th></tr></thead><tbody id="citizenProfileRows"></tbody></table>
-      </div>
-      <p id="citizenProfileNote"></p><div id="citizenProfileDetails" hidden aria-live="polite"></div>
-      </div>
+      <canvas id="citizenProfilePanel" width="1440" height="504" role="img" aria-label="Répartition des profils des citoyens français" hidden></canvas>
       <canvas id="territoryCanvas" width="1440" height="1200" style="width:100%;height:auto" hidden></canvas>
     </div>
     <img id="correctedUnits" alt="Classement corrigé des unités militaires" style="width:100%;height:auto;margin-top:12px" hidden>
@@ -1516,6 +1480,7 @@
       new Set(p.rows.map(r=>r.key)).size===6&&p.rows.reduce((n,r)=>n+r.count,0)===p.total&&
       Array.isArray(p.totals)&&p.totals.length===2;
   }
+  const profileMovementCount=value=>Array.isArray(value)?value.length:Number.isInteger(value)&&value>=0?value:null;
   async function drawCitizenProfileBanner(p){
     if(!validProfileDistribution(p))return null;
     // Standalone image, composed under the existing population/territory block in the article.
@@ -1554,59 +1519,33 @@
       text(row.count,835,y,29,'#c5d8e6','600','right');
       text(profileNumber(row.percent)+'%',988,y,29,sum?(row.key==='fighters'?'#f4ae75':'#78a7f4'):'#e1efff','700','right');
       text(profileNumber(row.meanLevel),1142,y,29,'#a6d6ef','600','right');
-      if(p.baselineAvailable&&Array.isArray(row.incoming)&&Array.isArray(row.outgoing)){
-        text('+'+row.incoming.length,1273,y,27,row.incoming.length?'#79f5a7':'#8297a9','700','right');
+      const incoming=profileMovementCount(row.incoming),outgoing=profileMovementCount(row.outgoing);
+      if(p.baselineAvailable&&incoming!==null&&outgoing!==null){
+        text('+'+incoming,1273,y,27,incoming?'#79f5a7':'#8297a9','700','right');
         text('/',1290,y,22,'#8297a9','400','center');
-        text('−'+row.outgoing.length,1381,y,27,row.outgoing.length?'#ff9292':'#8297a9','700','right');
+        text('−'+outgoing,1381,y,27,outgoing?'#ff9292':'#8297a9','700','right');
       }else text('—',1381,y,27,'#8297a9','600','right');
     });
     return c;
   }
-  function showCitizenProfiles(p){
-    const panel=$('citizenProfilePanel'),table=$('citizenProfileRows'),details=$('citizenProfileDetails');
-    panel.hidden=true;table.replaceChildren();details.replaceChildren();details.hidden=true;
-    if(!validProfileDistribution(p))return;
-    panel.hidden=false;$('citizenProfileTotal').textContent=p.total;
-    let angle=0,stops=[];
-    p.rows.forEach(row=>{const next=angle+row.count/p.total*360,gap=Math.min(1,(next-angle)/3);if(next>angle){stops.push('#0b1c28 '+angle+'deg '+(angle+gap)+'deg',citizenProfileColors[row.key]+' '+(angle+gap)+'deg '+(next-gap)+'deg','#0b1c28 '+(next-gap)+'deg '+next+'deg');}angle=next;});
-    $('citizenProfileRing').style.background='conic-gradient('+stops.join(',')+')';
-    const make=(tag,txt,cls)=>{const a=document.createElement(tag);if(txt!==null)a.textContent=txt;if(cls)a.className=cls;return a;};
-    const showDetails=(row,button)=>{
-      const expanded=button.getAttribute('aria-expanded')==='true';
-      table.querySelectorAll('button').forEach(b=>b.setAttribute('aria-expanded','false'));
-      details.replaceChildren();details.hidden=expanded;if(expanded)return;
-      button.setAttribute('aria-expanded','true');
-      details.append(make('strong',citizenProfileLabels[row.key]));
-      for(const [name,changes] of [['Entrées dans le profil',row.incoming],['Sorties du profil',row.outgoing]]){
-        details.append(make('h4',name+' ('+changes.length+')'));
-        if(!changes.length)details.append(make('p','Aucun changement'));
-        else for(const change of changes)details.append(make('p',change.username+' : '+citizenProfileLabels[change.from]+' → '+citizenProfileLabels[change.to]));
-      }
-    };
-    for(const row of [...p.rows,...p.totals]){
-      const tr=make('tr',null,row.key==='fighters'||row.key==='economy'?'cp-sum':'');
-      const name=make('td',null),label=make('span',citizenProfileLabels[row.key]);
-      if(citizenProfileColors[row.key]){const dot=make('i',null,'cp-dot');dot.style.background=citizenProfileColors[row.key];name.append(dot,label);}
-      else{const wrap=make('span',null,'cp-total');const labelBox=make('span',null,'cp-total-label');labelBox.append(label);wrap.append(labelBox);const swatches=make('span',null,'cp-swatches');for(const key of (row.key==='fighters'?['elite','combat']:['eco','loot'])){const dot=make('i',null,'cp-dot');dot.style.background=citizenProfileColors[key];swatches.append(dot);}wrap.append(swatches);name.append(wrap);}
-      const pct=make('td',profileNumber(row.percent)+'%'),level=make('td',profileNumber(row.meanLevel),'cp-level');
-      tr.append(name,make('td',String(row.count)),pct,level);
-      const evol=make('td',null);
-      if(p.baselineAvailable&&Array.isArray(row.incoming)&&Array.isArray(row.outgoing)){
-        const button=make('button',null,'cp-change');
-        button.type='button';button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','citizenProfileDetails');
-        button.append(make('span','+'+row.incoming.length,row.incoming.length?'cp-positive':'cp-zero'),document.createTextNode(' / '),make('span','−'+row.outgoing.length,row.outgoing.length?'cp-negative':'cp-zero'));
-        button.addEventListener('click',()=>showDetails(row,button));evol.append(button);
-      }else evol.textContent='—';
-      tr.append(evol);table.append(tr);
-    }
-    $('citizenProfileNote').textContent=p.baselineAvailable?'Évolution : changements de profil uniquement'+(p.arrivals?.length||p.departures?.length?' · Citoyens arrivés : '+(p.arrivals?.length||0)+' · Citoyens partis : '+(p.departures?.length||0):''):'Premier relevé : pas encore d’évolution hebdomadaire';
+  let profilePreviewGeneration=0;
+  async function showCitizenProfiles(p){
+    const target=$('citizenProfilePanel'),generation=++profilePreviewGeneration;
+    target.hidden=true;
+    if(!validProfileDistribution(p))return null;
+    const image=await drawCitizenProfileBanner(p);
+    if(!image||generation!==profilePreviewGeneration)return null;
+    target.width=image.width;target.height=image.height;
+    target.getContext('2d').drawImage(image,0,0);
+    target.hidden=false;
+    return image;
   }
   $('citizenProfileOpen').addEventListener('click',async()=>{
     const button=$('citizenProfileOpen'),week=weekInput.value;button.disabled=true;
     try{
       const data=await postToWorker({action:'citizenProfileWeek',weekStart:week});
       if(week!==weekInput.value)return;
-      showCitizenProfiles(data.profileDistribution);
+      await showCitizenProfiles(data.profileDistribution);
       if(!validProfileDistribution(data.profileDistribution))throw Error('Répartition des profils indisponible pour cette semaine.');
       setStatus('pyramidStatus','Profils issus de l’archive hebdomadaire.');
     }catch(e){setStatus('pyramidStatus',e.message,true);}finally{button.disabled=false;}
@@ -1660,7 +1599,7 @@
     const button=$('pyramidTest');button.disabled=true;$('pyramidCanvas').hidden=true;showCitizenProfiles(null);
     try{const token=$('publishToken').value;if(!token)throw Error('Saisis le mot de passe de publication.');
       setStatus('pyramidStatus','Collecte de test…');const data=await postToWorker({action:'citizenTest',token});
-      if(!data.complete||!data.pyramid)throw Error('Collecte incomplète : relance le test.');await drawPyramidWithMovements({...data.pyramid,previewMovements:true});showCitizenProfiles(data.profileDistribution);setStatus('pyramidStatus','Test uniquement — tous les citoyens français. Les tirets indiquent les données hebdomadaires indisponibles.');
+      if(!data.complete||!data.pyramid)throw Error('Collecte incomplète : relance le test.');await drawPyramidWithMovements({...data.pyramid,previewMovements:true});await showCitizenProfiles(data.profileDistribution);setStatus('pyramidStatus','Test uniquement — tous les citoyens français. Les tirets indiquent les données hebdomadaires indisponibles.');
     }catch(e){setStatus('pyramidStatus',e.message,true)}finally{button.disabled=false}
   });
   async function loadWeeklyPortraits(article,releve){
@@ -2187,11 +2126,10 @@
       const images=[],publishedBanners=[];
       $('pyramidCanvas').hidden=true;
       if(article.citizens?.complete && article.citizens.pyramid)await drawPyramidWithMovements(article.citizens.pyramid);
-      showCitizenProfiles(article.profileDistribution);
+      const profileImage=await showCitizenProfiles(article.profileDistribution);
       const panels=[];
       const pyramidImage=$('pyramidCanvas').hidden?null:$('pyramidCanvas');
       const territoryImage=$('territoryCanvas').hidden?null:$('territoryCanvas');
-      const profileImage=await drawCitizenProfileBanner(article.profileDistribution);
       // Match the native width of Top 30. Each sub-panel keeps its original aspect ratio.
       const populationWidth=$('playersCanvas').width;
       function populationComposition(top,left,right){
