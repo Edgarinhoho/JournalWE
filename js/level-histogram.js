@@ -142,11 +142,11 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
         g.font=(italic?'italic ':'')+'700 '+size+'px "JournalWE Header", "Arial Narrow", Arial';
         return g.measureText(String(value)).width;
       };
-      const metal=g.createLinearGradient(0,6,0,38);
+      const metal=g.createLinearGradient(0,8,0,40);
       metal.addColorStop(0,'#ffffff');metal.addColorStop(.55,'#e4f1ff');metal.addColorStop(1,'#8dc6eb');
-      const titleWidth=headerText('RÉPARTITION DES NIVEAUX',22,22,32,metal,'left',true);
+      const titleWidth=headerText('RÉPARTITION DES NIVEAUX',22,24,32,metal,'left',true);
       const flagLine=g.createLinearGradient(22,0,22+titleWidth,0);
-      flagLine.addColorStop(0,'#1c63e3');flagLine.addColorStop(.42,'#e9f4ff');flagLine.addColorStop(.74,'#df4351');flagLine.addColorStop(1,'rgba(223,67,81,0)');
+      flagLine.addColorStop(0,'rgba(28,99,227,0)');flagLine.addColorStop(.26,'#1c63e3');flagLine.addColorStop(.5,'#e9f4ff');flagLine.addColorStop(.74,'#df4351');flagLine.addColorStop(1,'rgba(223,67,81,0)');
       g.fillStyle=flagLine;g.fillRect(22,41,titleWidth,1.5);
       const change=delta(p.delta),deltaWidth=headerText(change,938,24,16,ink(p.delta),'right');
       const right=938-deltaWidth-10;
