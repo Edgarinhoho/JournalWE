@@ -1046,7 +1046,7 @@
     const pair=monthlyBoard?[headerImages[7],headerImages[6]]:releve?[headerImages[5],headerImages[4]]:headerImages.slice(units?0:2,units?2:4);
     pair.forEach((im,i)=>{
       if(!im)return;
-      const width=units?185:165, x=i?c.canvas.width/2-width:0;
+      const width=units?185:releve?190:165, x=i?c.canvas.width/2-width:0;
       function panel(ctx,dx,dy){if(monthlyBoard&&i)ctx.drawImage(im,0,im.height/2,im.width,im.height/2,dx,dy,width,57);else ctx.drawImage(im,dx,dy,width,57);}
       c.save();c.beginPath();c.rect(x,4,width,57);c.clip();
       if(i&&!monthlyBoard){
@@ -1145,7 +1145,7 @@
     c.restore();
     const line=c.createLinearGradient(w/2-115,0,w/2+115,0);line.addColorStop(0,'rgba(36,88,188,0)');line.addColorStop(.25,'#2458bc');line.addColorStop(.5,'#e8e9eb');line.addColorStop(.75,'#e3444d');line.addColorStop(1,'rgba(227,68,77,0)');rect(w/2-115,39,230,1.5,line);
     const end=new Date(+date+6*86400000), th=new Date(+date+3*86400000), week=Math.ceil(((th-Date.UTC(th.getUTCFullYear(),0,1))/86400000+1)/7);
-    txt(monthlyBoard?'TOP 70 – '+new Date(monthlyBoard.month+'-01T00:00:00Z').toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'}).toUpperCase():(releve?'TOP '+sizes.label+' (≤40) – ':units?'TOP 10 – ':'TOP '+sizes.top+' – ')+weekLabel(date).replace(/ — /g,' – '),w/2,49,10,'#bac8da');
+    txt(monthlyBoard?'TOP 70 – '+new Date(monthlyBoard.month+'-01T00:00:00Z').toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'}).toUpperCase():(releve?'TOP '+sizes.label+' (Niv. ≤40) – ':units?'TOP 10 – ':'TOP '+sizes.top+' – ')+weekLabel(date).replace(/ — /g,' – '),w/2,49,10,'#bac8da');
     }
     if(parkingWeek)c.translate(0,63);
     rect(10,61,w-20,25,'#26384d');
