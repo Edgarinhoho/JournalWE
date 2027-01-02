@@ -111,7 +111,7 @@ function createJournalWELevelHistogram({$,tacticalFrame,conquestCountryCodes}){
       }
       const percent=b.percent.toFixed(1).replace('.',',');
       if(expanded){
-        const numberSize=size-1,symbolSize=numberSize-1; // 2 px smaller on the 2× PNG
+        const numberSize=12,symbolSize=numberSize-1; // Match the narrow level columns; symbol remains 2 px smaller on the 2× PNG
         g.font='600 '+numberSize+'px Arial';const numberWidth=g.measureText(percent).width;
         g.font='600 '+symbolSize+'px Arial';const symbolWidth=g.measureText('%').width;
         const ratio=Math.min(1,(width-3)/(numberWidth+symbolWidth));
